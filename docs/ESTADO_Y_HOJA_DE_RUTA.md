@@ -51,19 +51,20 @@ Estados aprobados:
 ## 3. Hoja de ruta
 
 ### Fase 1. Recuperación automática de datos
-**Estado: PENDIENTE — PRIORIDAD INMEDIATA.**
+**Estado: COMPLETADA Y PROBADA EN EL TELÉFONO.**
 
-- Integrar `loadCustomerData()` en `CustomerOrderDialog.kt`.
-- Recuperar nombre, WhatsApp, dirección, barrio y notas del cliente.
-- Permitir modificar los datos antes de confirmar.
-- Si es un cliente nuevo, mostrar el formulario vacío.
-- Si no hay historial o perfil, permitir completar manualmente.
-- Si ocurre un error de conexión, no asumir que es un cliente nuevo.
-- No borrar información escrita por el cliente.
-- Permitir reintentar la recuperación.
-- No crear pedidos durante este proceso.
+- Integrada la función `loadCustomerData()` en `CustomerOrderDialog.kt`.
+- Recuperación de nombre, WhatsApp, dirección, barrio y notas.
+- La recuperación se inicia al abrir el formulario.
+- Los campos solo se rellenan si están vacíos.
+- Indicador de carga mientras se consultan los datos.
+- Mensaje de error y opción para reintentar.
+- El cliente puede completar los datos manualmente.
+- No se crean pedidos durante la recuperación.
 
-Criterio de finalización: un cliente habitual recupera sus datos y un cliente nuevo puede completar el formulario normalmente.
+Prueba satisfactoria en el teléfono: se recuperaron los datos del cliente y se mostró el pedido N.º 2. La compilación con `bash ./gradlew --no-daemon assembleDebug` terminó con `BUILD SUCCESSFUL`.
+
+La recuperación depende de que se conserve la sesión anónima cifrada en el dispositivo.
 
 ### Fase 2. Mejorar el proceso de pedido
 **Estado: PENDIENTE.**
@@ -142,23 +143,32 @@ Criterio de finalización: un cliente habitual recupera sus datos y un cliente n
 - Aprobado el PIN opcional para habituales.
 - Aprobado el seguimiento de pedidos.
 - Definida la aplicación administrativa independiente.
-- Identificada la recuperación automática de datos como siguiente prioridad.
+- Identificada la recuperación automática de datos como prioridad, posteriormente implementada y probada el 4 de diciembre.
+
+### 4 de diciembre de 2026
+- Integrada la recuperación automática de datos en `CustomerOrderDialog.kt`.
+- Compilación correcta con Gradle sin daemon.
+- Prueba en el teléfono: datos del cliente recuperados y pedido N.º 2 mostrado correctamente.
+- Verificado en Supabase el pedido N.º 2: 40 arepas tradicionales, $150 por unidad, total $6.000 COP y estado `pending`.
+- La consulta de verificación en Supabase fue de solo lectura.
+- Fase 1 marcada como completada.
+- Pendiente publicar el cambio de código y la documentación en GitHub.
 
 ## 5. Siguiente acción obligatoria
 
-Antes de modificar código:
+1. Revisar los cambios locales de `CustomerOrderDialog.kt`.
+2. Actualizar `CONTEXTO_PROYECTO_IA.md` y esta hoja de ruta.
+3. Ejecutar `git diff --check`.
+4. Preparar únicamente los tres archivos previstos; no incluir APK, respaldos, claves ni secretos.
+5. Revisar los archivos preparados y su resumen.
+6. Crear un commit y ejecutar `git push origin main`.
+7. Verificar que `HEAD` coincida con `origin/main`.
 
-1. Leer este documento y `CONTEXTO_PROYECTO_IA.md`.
-2. Leer la versión actual de `CustomerOrderDialog.kt`, `SupabaseOrders.kt` y `SupabaseSession.kt` desde la rama `main`.
-3. Comprender cómo se crea y conserva la sesión del cliente.
-4. Revisar cómo funciona `loadCustomerData()`.
-5. Diseñar el cambio mínimo para integrar la recuperación automática.
-6. Hacer respaldos antes de modificar archivos.
-7. Compilar con `bash ./gradlew --no-daemon assembleDebug`.
-8. Probar en el teléfono.
-9. Actualizar la documentación y publicar los cambios en GitHub.
+Después de publicar, la siguiente tarea funcional es la Fase 2: mejorar el proceso de pedido para evitar que aparezca un formulario vacío después de confirmar y conservar correctamente el resultado del pedido.
 
-No modificar la base de datos ni el pedido real existente para realizar pruebas.
+Luego continuar con la Fase 3 de seguridad del envío y la Fase 5 de historial y seguimiento, respetando el orden y las dependencias de la hoja de ruta.
+
+No modificar la base de datos ni los pedidos reales para realizar pruebas.
 
 ## 6. Reglas para continuar el desarrollo
 

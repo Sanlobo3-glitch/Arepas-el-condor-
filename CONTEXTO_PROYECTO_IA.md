@@ -1,7 +1,7 @@
 # AREPAS EL CÓNDOR
 ## CONTEXTO TÉCNICO PERMANENTE PARA INTELIGENCIAS ARTIFICIALES
 
-Última actualización: 2 de diciembre de 2026.
+Última actualización: 4 de diciembre de 2026.
 
 # 1. INSTRUCCIONES PARA LA SIGUIENTE IA
 
@@ -19,7 +19,7 @@ Antes de continuar:
 9. Compilar y probar cada modificación.
 10. Actualizar estos documentos y publicarlos en GitHub al terminar cada etapa.
 
-La prioridad actual es integrar la recuperación automática de datos del cliente en el formulario de pedidos.
+La recuperación automática está completada y probada. La siguiente prioridad funcional es mejorar el proceso de pedido.
 
 # 2. IDENTIDAD Y OBJETIVO
 
@@ -292,50 +292,62 @@ REGLAS DE SEGURIDAD:
 
 # 16. ESTADO DE LOS PEDIDOS
 
-Se confirmó que la aplicación consiguió insertar un pedido real en Supabase.
+Se confirmó que la aplicación inserta pedidos reales en Supabase.
 
-Existe un pedido identificado como número 1.
+Pedido N.º 1:
+- Existe en producción.
+- No modificarlo ni eliminarlo sin autorización.
+- Una cantidad de 70 registrada correspondía a paquetes, no necesariamente a 70 arepas individuales. No corregir cantidades sin confirmar su significado.
 
-No modificarlo ni eliminarlo sin autorización.
+Pedido N.º 2:
+- Verificado directamente en Supabase mediante consulta de solo lectura.
+- Estado: pending.
+- Fecha: 3 de diciembre de 2026, 03:36:12 UTC (2 de diciembre, 10:36 p. m. hora Colombia).
+- Producto: Arepa tradicional.
+- Cantidad: 40 unidades.
+- Precio unitario: $150 COP.
+- Total: $6.000 COP.
+- Una línea de producto.
+- La aplicación mostró correctamente el número de pedido N.º 2 al cliente.
 
-En una prueba anterior el formulario reapareció vacío después de enviar el pedido.
-
-La siguiente etapa busca recuperar automáticamente los datos del cliente.
-
-IMPORTANTE:
-Una cantidad de 70 registrada en el pedido conocido correspondía a paquetes, no necesariamente a 70 arepas individuales.
-No corregir cantidades sin confirmar primero su significado.
+No modificar ni eliminar pedidos reales sin autorización.
+No crear pedidos de prueba en producción.
 
 # 17. RECUPERACIÓN AUTOMÁTICA DE DATOS
 
-SupabaseOrders.kt contiene una función conocida:
+ESTADO: IMPLEMENTADA, COMPILADA Y PROBADA EN EL TELÉFONO.
 
+SupabaseOrders.kt contiene la función:
 loadCustomerData(session)
 
 Consulta:
 - customer_profiles: full_name y phone.
 - orders: delivery_address, neighborhood y delivery_notes del pedido más reciente.
 
-CustomerOrderDialog.kt debe integrar esta recuperación al abrirse.
+CustomerOrderDialog.kt ya integra la recuperación al abrirse:
+- Usa LaunchedEffect(Unit) para iniciar la recuperación.
+- Obtiene la sesión mediante SupabaseSession.getOrCreate(context).
+- Llama SupabaseOrders.loadCustomerData(session).
+- Recupera nombre, WhatsApp, dirección, barrio y notas.
+- Solo rellena campos que estén vacíos; no sobrescribe lo que el cliente ya escribió.
+- Muestra indicador y texto mientras recupera los datos.
+- Muestra el error si falla y permite reintentar.
+- Permite completar manualmente los datos.
+- La recuperación no crea pedidos.
 
 SupabaseSession.kt conserva la sesión cifrada mediante Android Keystore.
 
-La siguiente IA debe revisar los tres archivos actuales antes de cambiar código.
+PRUEBA REAL:
+- El propietario instaló y probó la aplicación en el teléfono.
+- La recuperación automática mostró correctamente los datos guardados.
+- La aplicación mostró el pedido N.º 2.
+- El pedido N.º 2 y su detalle fueron verificados en Supabase.
+- Compilación satisfactoria: bash ./gradlew --no-daemon assembleDebug.
+- Resultado: BUILD SUCCESSFUL.
 
-Puntos que debe verificar:
-1. Cómo se obtiene la sesión actual.
-2. Cuándo se llama loadCustomerData().
-3. Cómo se muestran los datos recuperados.
-4. Cómo puede editar los datos el cliente.
-5. Qué sucede si no existe perfil.
-6. Qué sucede si no existen pedidos anteriores.
-7. Qué sucede si hay un error de red.
-8. Qué sucede si no se puede recuperar la sesión.
+La recuperación depende de que el dispositivo conserve la sesión anónima correspondiente. No asumir que se recuperará automáticamente después de borrar los datos de la aplicación, reinstalarla o cambiar de teléfono.
 
-Un error de red no debe interpretarse como cliente nuevo.
-No borrar los datos que el cliente ya haya escrito.
-Permitir reintentar o completar manualmente.
-No crear pedidos durante la recuperación.
+Pendiente de publicación en GitHub hasta confirmar el commit y el push de esta versión.
 
 # 18. GITHUB Y PUBLICACIÓN
 
@@ -387,27 +399,23 @@ El propietario quiere controlar los cambios y mantener GitHub actualizado.
 
 # 20. PRIORIDAD ACTUAL
 
-La tarea inmediata es:
+La recuperación automática de datos está implementada y probada.
 
-INTEGRAR LA RECUPERACIÓN AUTOMÁTICA DE DATOS DEL CLIENTE EN CustomerOrderDialog.kt.
+PRIMER PASO:
+Publicar en GitHub el cambio de CustomerOrderDialog.kt y actualizar esta documentación y docs/ESTADO_Y_HOJA_DE_RUTA.md. Verificar que HEAD coincida con origin/main.
 
-Antes de editar:
-1. Leer las instrucciones del skill Supabase disponible.
-2. Leer desde GitHub la versión actual de CustomerOrderDialog.kt.
-3. Leer SupabaseOrders.kt.
-4. Leer SupabaseSession.kt.
-5. Leer MainActivity.kt si es necesario.
-6. Revisar el flujo completo de creación y envío de pedidos.
-7. Identificar qué partes ya funcionan.
-8. Proponer el cambio mínimo y seguro.
-9. Crear respaldos locales.
-10. Modificar.
-11. Compilar con --no-daemon.
-12. Probar en el teléfono sin generar pedidos innecesarios.
-13. Publicar los cambios en GitHub.
-14. Actualizar la documentación.
+SIGUIENTE ETAPA FUNCIONAL:
+Mejorar el proceso de pedido:
+1. Evitar que reaparezca un formulario vacío después de confirmar.
+2. Mantener visible el resultado y el número del pedido.
+3. Limpiar el carrito únicamente después de confirmar correctamente el pedido.
+4. Revisar el comportamiento de cierre y reapertura del formulario.
+
+Después continuar con seguridad del envío y el historial/seguimiento de pedidos.
 
 No empezar la aplicación administrativa ni el PIN antes de completar las etapas prioritarias.
+
+Antes de modificar Supabase, revisar esquema, funciones y RLS. No desactivar políticas ni modificar pedidos reales sin autorización.
 
 # 21. PRINCIPIO FUNDAMENTAL
 

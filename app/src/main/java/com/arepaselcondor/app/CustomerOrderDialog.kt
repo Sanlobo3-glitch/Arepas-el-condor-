@@ -29,9 +29,43 @@ fun CustomerOrderDialog(
     var neighborhood by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
+    var customerDataLoading by remember { mutableStateOf(false) }
+    var customerDataError by remember { mutableStateOf("") }
+
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var success by remember { mutableStateOf<CondorOrderResult?>(null) }
+
+    fun recoverCustomerData() {
+        if (customerDataLoading) return
+
+        customerDataLoading = true
+        customerDataError = ""
+
+        scope.launch {
+            try {
+                val session = SupabaseSession.getOrCreate(context)
+                val saved = SupabaseOrders.loadCustomerData(session)
+
+                if (saved != null) {
+                    if (name.isBlank()) name = saved.name
+                    if (phone.isBlank()) phone = saved.phone
+                    if (address.isBlank()) address = saved.address
+                    if (neighborhood.isBlank()) neighborhood = saved.neighborhood
+                    if (notes.isBlank()) notes = saved.notes
+                }
+            } catch (e: Exception) {
+                customerDataError = e.message
+                    ?: "No fue posible recuperar tus datos. Puedes completarlos manualmente."
+            } finally {
+                customerDataLoading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        recoverCustomerData()
+    }
 
     AlertDialog(
         onDismissRequest = {
@@ -53,6 +87,26 @@ fun CustomerOrderDialog(
             ) {
                 if (success == null) {
                     Text("Completa tus datos para registrar el pedido.")
+
+                    if (customerDataLoading) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text("Buscando tus datos guardados...")
+                    }
+
+                    if (customerDataError.isNotBlank()) {
+                        Text(
+                            customerDataError,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        TextButton(
+                            enabled = !customerDataLoading,
+                            onClick = { recoverCustomerData() }
+                        ) {
+                            Text("Reintentar recuperación")
+                        }
+                    }
 
                     OutlinedTextField(
                         value = name,
