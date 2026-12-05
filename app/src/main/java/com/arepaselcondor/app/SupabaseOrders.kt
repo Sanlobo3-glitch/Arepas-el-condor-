@@ -1,5 +1,7 @@
 package com.arepaselcondor.app
 
+import android.content.Context
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -7,6 +9,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.UUID
 
 data class CondorOrderResult(
     val orderId: String,
@@ -60,6 +64,7 @@ object SupabaseOrders {
     )
 
     suspend fun createOrder(
+        context: Context,
         session: CondorSession,
         name: String,
         phone: String,
@@ -71,7 +76,7 @@ object SupabaseOrders {
 
         val items = JSONArray()
 
-        cart.forEach { (index, quantity) ->
+        cart.toSortedMap().forEach { (index, quantity) ->
             val productId = productIds[index]
                 ?: throw IOException("Producto no reconocido.")
 
@@ -96,8 +101,12 @@ object SupabaseOrders {
             .put("p_delivery_notes", notes.trim())
             .put("p_items", items)
 
+        val fingerprint = sha256(body.toString())
+        val requestId = getOrCreateRequestId(context, fingerprint)
+        body.put("p_request_id", requestId)
+
         val connection = URL(
-            "$BASE_URL/rest/v1/rpc/create_customer_order"
+            "$BASE_URL/rest/v1/rpc/create_customer_order_idempotent"
         ).openConnection() as HttpURLConnection
 
         try {
@@ -146,14 +155,63 @@ object SupabaseOrders {
 
             val result = JSONObject(response)
 
-            CondorOrderResult(
+            val orderResult = CondorOrderResult(
                 orderId = result.getString("order_id"),
                 orderNumber = result.get("order_number").toString(),
                 totalCop = result.getLong("total_cop")
             )
+
+            clearRequestId(context, fingerprint)
+
+            orderResult
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun sha256(value: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    @Synchronized
+    private fun getOrCreateRequestId(
+        context: Context,
+        fingerprint: String
+    ): String {
+        val prefs = context.applicationContext.getSharedPreferences(
+            "condor_order_retry",
+            Context.MODE_PRIVATE
+        )
+        val preferenceKey = "request_$fingerprint"
+        val savedRequestId = prefs.getString(preferenceKey, null)
+
+        if (!savedRequestId.isNullOrBlank()) {
+            return savedRequestId
+        }
+
+        val newRequestId = UUID.randomUUID().toString()
+        val saved = prefs.edit()
+            .putString(preferenceKey, newRequestId)
+            .commit()
+
+        if (!saved) {
+            throw IOException("No se pudo guardar la protección del pedido. Intenta nuevamente.")
+        }
+
+        return newRequestId
+    }
+
+    private fun clearRequestId(
+        context: Context,
+        fingerprint: String
+    ) {
+        context.applicationContext
+            .getSharedPreferences("condor_order_retry", Context.MODE_PRIVATE)
+            .edit()
+            .remove("request_$fingerprint")
+            .commit()
     }
 
     suspend fun loadCustomerData(

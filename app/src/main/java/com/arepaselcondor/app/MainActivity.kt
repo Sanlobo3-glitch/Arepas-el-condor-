@@ -250,6 +250,7 @@ fun CondorSplash() {
 @Composable
 fun CondorHome() {
     val cart = remember { mutableStateMapOf<Int, Int>() }
+    val manualQuantities = remember { mutableStateMapOf<Int, String>() }
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
     var showMyOrders by remember { mutableStateOf(false) }
@@ -521,16 +522,9 @@ fun CondorHome() {
 
                             // Cantidad manual
                             OutlinedTextField(
-                                value = if (quantity == 0) "" else quantity.toString(),
+                                value = manualQuantities[index] ?: "",
                                 onValueChange = { input ->
-                                    val digits = input.filter { it.isDigit() }
-                                    val newQuantity = digits.toIntOrNull() ?: 0
-
-                                    if (newQuantity <= 0) {
-                                        cart.remove(index)
-                                    } else {
-                                        cart[index] = newQuantity
-                                    }
+                                    manualQuantities[index] = input.filter { it.isDigit() }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = {
@@ -562,8 +556,13 @@ fun CondorHome() {
 
                                 Button(
                                     onClick = {
-                                        cart[index] = quantity + 1
+                                        val amount = manualQuantities[index]?.toIntOrNull() ?: 0
+                                        if (amount > 0) {
+                                            cart[index] = (cart[index] ?: 0) + amount
+                                            manualQuantities[index] = ""
+                                        }
                                     },
+                                    enabled = (manualQuantities[index]?.toIntOrNull() ?: 0) > 0,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = CondorOrange
                                     )

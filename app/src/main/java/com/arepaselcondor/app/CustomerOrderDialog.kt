@@ -216,6 +216,7 @@ fun CustomerOrderDialog(
 
                                         val result =
                                             SupabaseOrders.createOrder(
+                                                context = context,
                                                 session = session,
                                                 name = name,
                                                 phone = phone,
