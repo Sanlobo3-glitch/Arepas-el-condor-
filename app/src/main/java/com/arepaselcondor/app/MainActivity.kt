@@ -252,6 +252,7 @@ fun CondorHome() {
     val cart = remember { mutableStateMapOf<Int, Int>() }
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
+    var showMyOrders by remember { mutableStateOf(false) }
 
     val cartCount = cart.values.sum()
 
@@ -273,9 +274,14 @@ fun CondorHome() {
         modifier = Modifier
             .fillMaxSize()
             .background(CondorCream)
-            .verticalScroll(rememberScrollState())
             .padding(18.dp)
     ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
         // Encabezado
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -333,6 +339,16 @@ fun CondorHome() {
                     )
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = { showMyOrders = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text("📦  Mis pedidos", fontWeight = FontWeight.Bold)
         }
 
         Spacer(modifier = Modifier.height(22.dp))
@@ -518,7 +534,7 @@ fun CondorHome() {
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = {
-                                    Text("Escribir cantidad de ${product.saleUnit}s")
+                                    Text("Escribir cantidad de productos")
                                 },
                                 placeholder = {
                                     Text("Ejemplo: 900")
@@ -537,19 +553,6 @@ fun CondorHome() {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        if (quantity > 1) {
-                                            cart[index] = quantity - 1
-                                        } else {
-                                            cart.remove(index)
-                                        }
-                                    },
-                                    enabled = quantity > 0
-                                ) {
-                                    Text("− 1")
-                                }
-
                                 Text(
                                     formatCOP(product.price * quantity),
                                     color = CondorGreen,
@@ -565,7 +568,7 @@ fun CondorHome() {
                                         containerColor = CondorOrange
                                     )
                                 ) {
-                                    Text("+ 1")
+                                    Text("Agregar")
                                 }
                             }
                         }
@@ -575,76 +578,6 @@ fun CondorHome() {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Resumen general
-        Surface(
-            color = Color.White,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(17.dp)
-            ) {
-                Text(
-                    "Resumen de compra",
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CondorDark
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text("Presentaciones seleccionadas: $cartCount")
-
-                Text(
-                    "Total de arepas: $totalArepas",
-                    color = CondorGreen,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text("Total de libras: $totalLibras")
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Divider()
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    "TOTAL DEL PEDIDO",
-                    color = Color.Gray,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    formatCOP(cartTotal),
-                    color = CondorGreen,
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Button(
-            onClick = { showOrder = true },
-            enabled = cartCount > 0,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = CondorDark
-            ),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(
-                "Revisar mi pedido",
-                modifier = Modifier.padding(8.dp),
-                fontSize = 16.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
         Text(
             "AREPAS EL CÓNDOR · Hechas con tradición",
             modifier = Modifier.fillMaxWidth(),
@@ -653,6 +586,71 @@ fun CondorHome() {
         )
 
         Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        // Barra fija de compra
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shadowElevation = 5.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Presentaciones: $cartCount",
+                            color = CondorDark,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Arepas: $totalArepas · Libras: $totalLibras",
+                            color = Color.Gray,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "TOTAL",
+                            color = Color.Gray,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            formatCOP(cartTotal),
+                            color = CondorGreen,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = { showOrder = true },
+                    enabled = cartCount > 0,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CondorDark
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        "Revisar mi pedido",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 
     // Detalle del pedido
@@ -730,6 +728,12 @@ fun CondorHome() {
             cart = cart.toMap(),
             onDismiss = { showCustomerForm = false },
             onOrderCreated = { cart.clear() }
+        )
+    }
+
+    if (showMyOrders) {
+        CustomerOrdersDialog(
+            onDismiss = { showMyOrders = false }
         )
     }
 
