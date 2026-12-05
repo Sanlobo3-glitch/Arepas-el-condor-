@@ -14,6 +14,21 @@ data class CondorOrderResult(
     val totalCop: Long
 )
 
+data class CondorOrderSummary(
+    val id: String,
+    val orderNumber: Long,
+    val status: String,
+    val createdAt: String
+)
+
+data class CondorOrderItem(
+    val productName: String,
+    val quantity: Int,
+    val unitPriceCop: Long,
+    val unitsPerSale: Int,
+    val lineTotalCop: Long
+)
+
 data class CondorCustomerData(
     val name: String,
     val phone: String,
@@ -185,6 +200,95 @@ object SupabaseOrders {
             neighborhood = order?.optString("neighborhood").orEmpty(),
             notes = order?.optString("delivery_notes").orEmpty()
         )
+    }
+
+
+    suspend fun loadCustomerOrders(
+        session: CondorSession
+    ): List<CondorOrderSummary> = withContext(Dispatchers.IO) {
+        val rows = readRestTable(
+            session,
+            "orders?select=id,order_number,status,created_at" +
+                "&customer_id=eq.${session.userId}&order=created_at.desc&limit=50"
+        )
+
+        buildList {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                add(
+                    CondorOrderSummary(
+                        id = row.getString("id"),
+                        orderNumber = row.getLong("order_number"),
+                        status = row.optString("status", "pending"),
+                        createdAt = row.optString("created_at")
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun loadOrderItems(
+        session: CondorSession,
+        orderId: String
+    ): List<CondorOrderItem> = withContext(Dispatchers.IO) {
+        val rows = readRestTable(
+            session,
+            "order_items?select=product_name,quantity,unit_price_cop,units_per_sale,line_total_cop" +
+                "&order_id=eq.$orderId&order=created_at.asc"
+        )
+
+        buildList {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                add(
+                    CondorOrderItem(
+                        productName = row.optString("product_name"),
+                        quantity = row.optInt("quantity"),
+                        unitPriceCop = row.optLong("unit_price_cop"),
+                        unitsPerSale = row.optInt("units_per_sale"),
+                        lineTotalCop = row.optLong("line_total_cop")
+                    )
+                )
+            }
+        }
+    }
+
+    private fun readRestTable(
+        session: CondorSession,
+        path: String
+    ): JSONArray {
+        val connection = URL("$BASE_URL/rest/v1/$path")
+            .openConnection() as HttpURLConnection
+
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+            connection.setRequestProperty(
+                "Authorization",
+                "Bearer ${session.accessToken}"
+            )
+            connection.setRequestProperty("Accept", "application/json")
+
+            val code = connection.responseCode
+            val stream = if (code in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+            val response = stream?.bufferedReader()
+                ?.use { it.readText() }.orEmpty()
+
+            if (code !in 200..299) {
+                throw IOException(
+                    "No se pudo consultar el historial. Código $code."
+                )
+            }
+            return JSONArray(response)
+        } finally {
+            connection.disconnect()
+        }
     }
 
 }
