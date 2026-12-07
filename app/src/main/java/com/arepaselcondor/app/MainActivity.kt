@@ -2,19 +2,53 @@ package com.arepaselcondor.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -24,12 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
-
-private val CondorGreen = Color(0xFF39833C)
-private val CondorYellow = Color(0xFFE5D900)
-private val CondorOrange = Color(0xFFB45309)
-private val CondorCream = Color(0xFFFFF8ED)
-private val CondorDark = Color(0xFF382316)
 
 data class CondorProduct(
     val category: String,
@@ -142,21 +170,31 @@ private fun formatCOP(value: Int): String {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        )
 
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = CondorGreen,
                     onPrimary = Color.White,
-                    secondary = CondorYellow,
-                    onSecondary = CondorDark,
+                    secondary = CondorLime,
+                    onSecondary = CondorInk,
                     tertiary = CondorOrange,
                     background = CondorCream,
+                    onBackground = CondorInk,
                     surface = Color.White,
-                    onSurface = CondorDark
+                    onSurface = CondorInk
                 )
             ) {
-                CondorApp()
+                Surface(modifier = Modifier.fillMaxSize(), color = CondorCream) {
+                    CondorApp()
+                }
             }
         }
     }
@@ -180,70 +218,78 @@ fun CondorApp() {
 
 @Composable
 fun CondorSplash() {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CondorGreen),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(
+                Brush.verticalGradient(
+                    listOf(CondorGreenDark, CondorGreen, Color(0xFF6BA43A))
+                )
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Surface(
-            modifier = Modifier.size(230.dp),
-            shape = CircleShape,
-            color = CondorCream
+        Column(
+            modifier = Modifier
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_condor),
                 contentDescription = "Arepas El Cóndor",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                contentScale = ContentScale.Fit
+                    .size(210.dp)
+                    .shadow(16.dp, CircleShape)
+                    .clip(CircleShape)
+                    .border(5.dp, CondorLime, CircleShape)
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            Text(
+                "AREPAS EL CÓNDOR",
+                color = Color.White,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Black
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                "100% NATURAL",
+                color = CondorLime,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 4.sp
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Box(
+                modifier = Modifier
+                    .width(65.dp)
+                    .height(4.dp)
+                    .background(CondorLime, RoundedCornerShape(4.dp))
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Text(
+                "Tradición, sabor y calidad",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 15.sp
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            CircularProgressIndicator(
+                modifier = Modifier.size(30.dp),
+                color = CondorLime,
+                strokeWidth = 3.dp
             )
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            "AREPAS EL CÓNDOR",
-            color = Color.White,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Black
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            "100% NATURAL",
-            color = CondorYellow,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Box(
-            modifier = Modifier
-                .width(65.dp)
-                .height(4.dp)
-                .background(CondorYellow, RoundedCornerShape(4.dp))
-        )
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Text(
-            "Tradición, sabor y calidad",
-            color = Color.White,
-            fontSize = 15.sp
-        )
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        CircularProgressIndicator(
-            modifier = Modifier.size(30.dp),
-            color = CondorYellow,
-            strokeWidth = 3.dp
-        )
     }
 }
 
@@ -271,469 +317,544 @@ fun CondorHome() {
         if (condorProducts[index].saleUnit == "libra") quantity else 0
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(CondorCream)
-            .padding(18.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
         ) {
-        // Encabezado
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
+
+            // ---------- Encabezado inmersivo
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                    .background(CondorHeaderBrush)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Image(
-                    painter = painterResource(R.drawable.logo_condor),
-                    contentDescription = "Logo Arepas El Cóndor",
-                    modifier = Modifier.size(76.dp),
-                    contentScale = ContentScale.Fit
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_condor),
+                        contentDescription = "Logo Arepas El Cóndor",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(CircleShape)
+                            .border(2.dp, CondorLime, CircleShape)
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "AREPAS EL CÓNDOR",
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1
+                        )
+                        Text(
+                            "100% NATURAL",
+                            color = CondorLime,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.sp
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            "🛒  $cartCount",
+                            color = CondorGreen,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeaderPill("📦  Mis pedidos") { showMyOrders = true }
+                }
+            }
+
+            // ---------- Contenido
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp)
+            ) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Banner principal
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(6.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(CondorOrange, CondorOrangeLight)
+                            )
+                        )
+                        .padding(22.dp)
+                ) {
+                    Column {
+                        Text(
+                            "¡El sabor que reúne a la familia!",
+                            color = Color.White,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.Black
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            "Tradición, sabor y calidad en cada arepa.",
+                            color = Color.White.copy(alpha = 0.95f),
+                            fontSize = 15.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .width(55.dp)
+                                .height(4.dp)
+                                .background(CondorLime, RoundedCornerShape(4.dp))
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    "Nuestro menú",
+                    color = CondorInk,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Black
                 )
 
-                Spacer(modifier = Modifier.width(9.dp))
-
-                Column {
-                    Text(
-                        "AREPAS",
-                        color = CondorOrange,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        "EL CÓNDOR",
-                        color = CondorDark,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "100% NATURAL",
-                        color = CondorGreen,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Surface(
-                color = Color.White,
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("🛒", fontSize = 21.sp)
-                    Text(
-                        "$cartCount",
-                        fontWeight = FontWeight.Bold,
-                        color = CondorGreen
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = { showMyOrders = true },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("📦  Mis pedidos", fontWeight = FontWeight.Bold)
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        // Banner principal
-        Surface(
-            color = CondorGreen,
-            shape = RoundedCornerShape(22.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(22.dp)) {
                 Text(
-                    "¡El sabor que reúne a la familia!",
-                    color = Color.White,
-                    fontSize = 25.sp,
+                    "Agrega cantidades rápidas o escribe el pedido",
+                    color = CondorInk.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+
+                // Menú agrupado por categorías
+                condorProducts.withIndex()
+                    .groupBy { it.value.category }
+                    .forEach { (category, items) ->
+
+                        Text(
+                            category.uppercase(),
+                            color = CondorOrange,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.5.sp,
+                            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                        )
+
+                        items.forEach { indexedProduct ->
+                            val index = indexedProduct.index
+                            val product = indexedProduct.value
+                            val quantity = cart[index] ?: 0
+
+                            ProductCard(
+                                product = product,
+                                quantity = quantity,
+                                manual = manualQuantities[index] ?: "",
+                                onManualChange = { input ->
+                                    manualQuantities[index] = input.filter { it.isDigit() }
+                                },
+                                onQuick = { step ->
+                                    cart[index] = (cart[index] ?: 0) + step
+                                },
+                                onAddManual = { amount ->
+                                    cart[index] = (cart[index] ?: 0) + amount
+                                    manualQuantities[index] = ""
+                                },
+                                onRemove = { cart.remove(index) }
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    "AREPAS EL CÓNDOR · Hechas con tradición",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = CondorGreen,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    "Tradición, sabor y calidad en cada arepa.",
-                    color = Color.White,
-                    fontSize = 15.sp
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Box(
-                    modifier = Modifier
-                        .width(55.dp)
-                        .height(4.dp)
-                        .background(CondorYellow, RoundedCornerShape(4.dp))
-                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
-        }
 
-        Spacer(modifier = Modifier.height(25.dp))
-
-        Text(
-            "Nuestro menú",
-            color = CondorDark,
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            "Agrega cantidades rápidas o escribe el pedido",
-            color = Color.Gray,
-            fontSize = 14.sp
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Menú agrupado por categorías
-        condorProducts.withIndex()
-            .groupBy { it.value.category }
-            .forEach { (category, items) ->
-
-                Text(
-                    category,
-                    color = CondorGreen,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 5.dp)
-                )
-
-                items.forEach { indexedProduct ->
-                    val index = indexedProduct.index
-                    val product = indexedProduct.value
-                    val quantity = cart[index] ?: 0
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(16.dp)
+            // ---------- Barra fija de compra
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shadowElevation = 12.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.padding(15.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("🫓", fontSize = 30.sp)
-
-                                Spacer(modifier = Modifier.width(11.dp))
-
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        product.name,
-                                        fontWeight = FontWeight.Bold,
-                                        color = CondorDark,
-                                        fontSize = 16.sp
-                                    )
-
-                                    Text(
-                                        product.presentation,
-                                        color = Color.Gray,
-                                        fontSize = 13.sp
-                                    )
-
-                                    Text(
-                                        "${formatCOP(product.price)} / ${product.saleUnit}",
-                                        color = CondorOrange,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Cantidad: $quantity ${product.saleUnit}(s)",
-                                color = CondorDark,
+                                "Presentaciones: $cartCount",
+                                color = CondorInk,
                                 fontWeight = FontWeight.Bold
                             )
-
-                            if (product.arepasPerSale > 0 && quantity > 0) {
-                                Text(
-                                    "Equivale a ${quantity * product.arepasPerSale} arepas",
-                                    color = CondorGreen,
-                                    fontSize = 13.sp
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // Incrementos rápidos
                             Text(
-                                "Pedido rápido:",
-                                color = Color.Gray,
+                                "Arepas: $totalArepas · Libras: $totalLibras",
+                                color = CondorInk.copy(alpha = 0.6f),
                                 fontSize = 12.sp
                             )
-
-                            Spacer(modifier = Modifier.height(5.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                listOf(10, 20, 50, 100).forEach { step ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            cart[index] = (cart[index] ?: 0) + step
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        contentPadding = PaddingValues(
-                                            horizontal = 0.dp,
-                                            vertical = 4.dp
-                                        ),
-                                        shape = RoundedCornerShape(9.dp)
-                                    ) {
-                                        Text(
-                                            "+$step",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(9.dp))
-
-                            // Cantidad manual
-                            OutlinedTextField(
-                                value = manualQuantities[index] ?: "",
-                                onValueChange = { input ->
-                                    manualQuantities[index] = input.filter { it.isDigit() }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = {
-                                    Text("Escribir cantidad de productos")
-                                },
-                                placeholder = {
-                                    Text("Ejemplo: 900")
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    formatCOP(product.price * quantity),
-                                    color = CondorGreen,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 17.sp
-                                )
-
-                                Button(
-                                    onClick = {
-                                        val amount = manualQuantities[index]?.toIntOrNull() ?: 0
-                                        if (amount > 0) {
-                                            cart[index] = (cart[index] ?: 0) + amount
-                                            manualQuantities[index] = ""
-                                        }
-                                    },
-                                    enabled = (manualQuantities[index]?.toIntOrNull() ?: 0) > 0,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = CondorOrange
-                                    )
-                                ) {
-                                    Text("Agregar")
-                                }
-                            }
                         }
+
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "TOTAL",
+                                color = CondorInk.copy(alpha = 0.6f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.5.sp
+                            )
+                            Text(
+                                formatCOP(cartTotal),
+                                color = CondorGreen,
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    CondorButton(
+                        text = "Revisar mi pedido",
+                        onClick = { showOrder = true },
+                        enabled = cartCount > 0,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        // ---------- Pantallas a pantalla completa
+        if (showOrder) {
+            OrderSummaryScreen(
+                cart = cart.toMap(),
+                totalArepas = totalArepas,
+                totalLibras = totalLibras,
+                total = cartTotal,
+                onClose = { showOrder = false },
+                onContinue = {
+                    showOrder = false
+                    showCustomerForm = true
+                }
+            )
+        }
+
+        // Formulario y creación segura del pedido en Supabase
+        if (showCustomerForm) {
+            CustomerOrderDialog(
+                cart = cart.toMap(),
+                onDismiss = { showCustomerForm = false },
+                onOrderCreated = {
+                    cart.clear()
+                    manualQuantities.clear()
+                }
+            )
+        }
+
+        if (showMyOrders) {
+            CustomerOrdersDialog(
+                onDismiss = { showMyOrders = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProductCard(
+    product: CondorProduct,
+    quantity: Int,
+    manual: String,
+    onManualChange: (String) -> Unit,
+    onQuick: (Int) -> Unit,
+    onAddManual: (Int) -> Unit,
+    onRemove: () -> Unit
+) {
+    val inCart = quantity > 0
+    val emoji = if (product.saleUnit == "libra") "🌽" else "🫓"
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        border = if (inCart) BorderStroke(2.dp, CondorGreen) else null
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFF1D6)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(emoji, fontSize = 30.sp)
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        product.name,
+                        fontWeight = FontWeight.Black,
+                        color = CondorInk,
+                        fontSize = 17.sp
+                    )
+                    Text(
+                        product.presentation,
+                        color = CondorInk.copy(alpha = 0.6f),
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        "${formatCOP(product.price)} / ${product.saleUnit}",
+                        color = CondorOrange,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp
+                    )
+                }
+
+                if (inCart) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(CondorGreen)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            "$quantity",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp
+                        )
                     }
                 }
             }
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            "AREPAS EL CÓNDOR · Hechas con tradición",
-            modifier = Modifier.fillMaxWidth(),
-            color = CondorGreen,
-            fontSize = 12.sp
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        // Barra fija de compra
-        Surface(
-            color = Color.White,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-            shadowElevation = 5.dp
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            if (inCart) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Presentaciones: $cartCount",
-                            color = CondorDark,
+                            "En tu pedido: $quantity ${product.saleUnit}(s)",
+                            color = CondorInk,
                             fontWeight = FontWeight.Bold
                         )
+                        if (product.arepasPerSale > 0) {
+                            Text(
+                                "Equivale a ${quantity * product.arepasPerSale} arepas",
+                                color = CondorGreen,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                         Text(
-                            "Arepas: $totalArepas · Libras: $totalLibras",
-                            color = Color.Gray,
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "TOTAL",
-                            color = Color.Gray,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            formatCOP(cartTotal),
+                            formatCOP(product.price * quantity),
                             color = CondorGreen,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            fontSize = 18.sp
+                        )
+                    }
+                    CondorChip("Quitar", false, onRemove, CondorRed)
+                }
+            }
+
+            Text(
+                "Pedido rápido",
+                color = CondorInk.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(10, 20, 50, 100).forEach { step ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFFE8F3E8))
+                            .clickable { onQuick(step) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "+$step",
+                            color = CondorGreen,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp
                         )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = manual,
+                    onValueChange = onManualChange,
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Escribir cantidad") },
+                    placeholder = { Text("Ej: 900") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(16.dp)
+                )
 
-                Button(
-                    onClick = { showOrder = true },
-                    enabled = cartCount > 0,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CondorDark
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        "Revisar mi pedido",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                CondorButton(
+                    text = "Agregar",
+                    onClick = {
+                        val amount = manual.toIntOrNull() ?: 0
+                        if (amount > 0) onAddManual(amount)
+                    },
+                    enabled = (manual.toIntOrNull() ?: 0) > 0,
+                    colors = listOf(CondorOrange, CondorOrangeLight),
+                    height = 52.dp
+                )
             }
         }
     }
+}
 
-    // Detalle del pedido
-    if (showOrder) {
-        val orderSummary = buildString {
-            cart.entries.sortedBy { it.key }.forEach { (index, quantity) ->
-                val product = condorProducts[index]
-                val subtotal = product.price * quantity
+@Composable
+private fun OrderSummaryScreen(
+    cart: Map<Int, Int>,
+    totalArepas: Int,
+    totalLibras: Int,
+    total: Int,
+    onClose: () -> Unit,
+    onContinue: () -> Unit
+) {
+    OverlayScreen(onBack = onClose) {
+        OverlayHeader(
+            title = "Tu pedido",
+            subtitle = "Revisa antes de continuar",
+            actionText = "✕  Cerrar",
+            onAction = onClose
+        )
 
-                append("$quantity ${product.saleUnit}(s) - ${product.name}")
-                append(" = ${formatCOP(subtotal)}")
-
-                if (product.arepasPerSale > 0) {
-                    append(" (${quantity * product.arepasPerSale} arepas)")
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CondorCard("Productos") {
+                cart.entries.sortedBy { it.key }.forEach { (index, quantity) ->
+                    val product = condorProducts[index]
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "$quantity ×",
+                            color = CondorGreen,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.width(54.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(product.name, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (product.arepasPerSale > 0)
+                                    "${quantity * product.arepasPerSale} arepas · ${product.saleUnit}(s)"
+                                else
+                                    "$quantity ${product.saleUnit}(s)",
+                                color = CondorInk.copy(alpha = 0.6f),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Text(
+                            formatCOP(product.price * quantity),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
-                append("\n")
-            }
-        }
+                CondorDivider()
 
-        AlertDialog(
-            onDismissRequest = { showOrder = false },
-            title = {
-                Text(
-                    "Tu pedido",
-                    color = CondorGreen,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                ) {
-                    Text(orderSummary)
+                Row {
+                    Text("Total de arepas", modifier = Modifier.weight(1f))
+                    Text("$totalArepas", fontWeight = FontWeight.Bold)
+                }
+                Row {
+                    Text("Total de libras", modifier = Modifier.weight(1f))
+                    Text("$totalLibras", fontWeight = FontWeight.Bold)
+                }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                CondorDivider()
 
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Total de arepas: $totalArepas"
+                        "TOTAL",
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.weight(1f)
                     )
-
                     Text(
-                        "Total de libras: $totalLibras"
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        "TOTAL: ${formatCOP(cartTotal)}",
-                        fontSize = 21.sp,
+                        formatCOP(total),
+                        fontSize = 26.sp,
                         fontWeight = FontWeight.Black,
                         color = CondorGreen
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showOrder = false
-                    showCustomerForm = true
-                }) {
-                    Text("Continuar")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showOrder = false }) {
-                    Text("Cerrar")
-                }
             }
-        )
-    }
+        }
 
-    // Formulario y creación segura del pedido en Supabase
-    if (showCustomerForm) {
-        CustomerOrderDialog(
-            cart = cart.toMap(),
-            onDismiss = { showCustomerForm = false },
-            onOrderCreated = { cart.clear() }
-        )
+        OverlayBottomBar {
+            CondorButton(
+                text = "Continuar con mis datos",
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth()
+            )
+            CondorButton(
+                text = "Seguir comprando",
+                onClick = onClose,
+                colors = listOf(CondorOrange, CondorOrangeLight),
+                height = 46.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
-
-    if (showMyOrders) {
-        CustomerOrdersDialog(
-            onDismiss = { showMyOrders = false }
-        )
-    }
-
 }

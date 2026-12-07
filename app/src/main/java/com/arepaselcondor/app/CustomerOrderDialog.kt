@@ -1,16 +1,36 @@
 package com.arepaselcondor.app
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -67,52 +87,49 @@ fun CustomerOrderDialog(
         recoverCustomerData()
     }
 
-    AlertDialog(
-        onDismissRequest = {
-            if (!loading) onDismiss()
-        },
-        title = {
-            Text(
-                if (success == null) "Datos para tu entrega"
-                else "¡Pedido recibido!",
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 440.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (success == null) {
-                    Text("Completa tus datos para registrar el pedido.")
+    val result = success
 
-                    if (customerDataLoading) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth()
-                        )
+    OverlayScreen(onBack = { if (!loading) onDismiss() }) {
+        OverlayHeader(
+            title = if (result == null) "Datos para tu entrega" else "¡Pedido recibido!",
+            subtitle = if (result == null) "Completa tus datos para registrar el pedido"
+            else "Gracias por tu compra",
+            actionText = if (result == null) "✕  Cancelar" else null,
+            onAction = { if (!loading) onDismiss() }
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (result == null) {
+                if (customerDataLoading) {
+                    CondorCard {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text("Buscando tus datos guardados...")
                     }
+                }
 
-                    if (customerDataError.isNotBlank()) {
-                        Text(
-                            customerDataError,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        TextButton(
-                            enabled = !customerDataLoading,
-                            onClick = { recoverCustomerData() }
-                        ) {
-                            Text("Reintentar recuperación")
-                        }
+                if (customerDataError.isNotBlank()) {
+                    CondorBanner(customerDataError, CondorRed)
+                    TextButton(
+                        enabled = !customerDataLoading,
+                        onClick = { recoverCustomerData() }
+                    ) {
+                        Text("Reintentar recuperación")
                     }
+                }
 
+                CondorCard("Tus datos") {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("Nombre completo") },
                         singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -124,6 +141,7 @@ fun CustomerOrderDialog(
                             keyboardType = KeyboardType.Phone
                         ),
                         singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -131,6 +149,7 @@ fun CustomerOrderDialog(
                         value = address,
                         onValueChange = { address = it },
                         label = { Text("Dirección de entrega") },
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -139,6 +158,7 @@ fun CustomerOrderDialog(
                         onValueChange = { neighborhood = it },
                         label = { Text("Barrio") },
                         singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -148,45 +168,64 @@ fun CustomerOrderDialog(
                         label = { Text("Notas adicionales (opcional)") },
                         minLines = 2,
                         maxLines = 3,
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    if (error.isNotBlank()) {
-                        Text(
-                            error,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    if (loading) {
-                        CircularProgressIndicator()
-                        Text("Registrando tu pedido...")
-                    }
-                } else {
-                    Text(
-                        "Tu pedido fue registrado correctamente.",
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Número de pedido: ${success!!.orderNumber}")
-                    Text(
-                        "Total: $ " + String.format(
-                            Locale.US,
-                            "%,d",
-                            success!!.totalCop
-                        ).replace(',', '.')
-                    )
-                    Text("Conserva este número para consultar tu pedido.")
                 }
-            }
-        },
-        confirmButton = {
-            if (success != null) {
-                TextButton(onClick = onDismiss) {
-                    Text("Finalizar")
+
+                if (error.isNotBlank()) {
+                    CondorBanner(error, CondorRed)
                 }
             } else {
-                Button(
+                CondorCard("Tu pedido") {
+                    Text("✅", fontSize = 56.sp)
+                    Text(
+                        "Tu pedido fue registrado correctamente.",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp
+                    )
+                    Text("Número de pedido", color = CondorOrange, fontWeight = FontWeight.Bold)
+                    Text(
+                        "#${result.orderNumber}",
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.Black,
+                        color = CondorGreen
+                    )
+                    CondorDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Total", fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                        Text(
+                            "$ " + String.format(
+                                Locale.US,
+                                "%,d",
+                                result.totalCop
+                            ).replace(',', '.'),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black,
+                            color = CondorGreen
+                        )
+                    }
+                    Text(
+                        "Conserva este número para consultar tu pedido.",
+                        color = CondorInk.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+
+        OverlayBottomBar {
+            if (result != null) {
+                CondorButton(
+                    text = "Finalizar",
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                CondorButton(
+                    text = if (loading) "Registrando tu pedido..." else "Confirmar pedido",
                     enabled = !loading,
+                    loading = loading,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         error = ""
 
@@ -214,7 +253,7 @@ fun CustomerOrderDialog(
                                         val session =
                                             SupabaseSession.getOrCreate(context)
 
-                                        val result =
+                                        val created =
                                             SupabaseOrders.createOrder(
                                                 context = context,
                                                 session = session,
@@ -226,7 +265,7 @@ fun CustomerOrderDialog(
                                                 cart = cart
                                             )
 
-                                        success = result
+                                        success = created
                                         onOrderCreated()
                                     } catch (e: Exception) {
                                         error = e.message
@@ -238,20 +277,16 @@ fun CustomerOrderDialog(
                             }
                         }
                     }
-                ) {
-                    Text("Confirmar pedido")
-                }
-            }
-        },
-        dismissButton = {
-            if (success == null) {
-                TextButton(
+                )
+                CondorButton(
+                    text = "Cancelar",
                     enabled = !loading,
-                    onClick = onDismiss
-                ) {
-                    Text("Cancelar")
-                }
+                    onClick = onDismiss,
+                    colors = listOf(CondorOrange, CondorOrangeLight),
+                    height = 46.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
-    )
+    }
 }
