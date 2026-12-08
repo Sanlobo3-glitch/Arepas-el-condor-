@@ -1,142 +1,71 @@
-# AREPAS EL CÓNDOR
-## CONTEXTO TÉCNICO PERMANENTE PARA INTELIGENCIAS ARTIFICIALES
+# Arepas El Cóndor — contexto técnico permanente (clientes)
 
-Última actualización: 4 de diciembre de 2026.
+Última integración documental: 7 de diciembre de 2026. Confirmar siempre el estado real del código, Git y Supabase antes de continuar.
 
-# 1. INSTRUCCIONES PARA LA SIGUIENTE IA
+## 1. Instrucciones obligatorias para asistentes
 
-Este documento es la memoria técnica oficial del proyecto.
+1. Leer este documento y `docs/ESTADO_Y_HOJA_DE_RUTA.md`.
+2. Revisar `git status`, `git log` y la rama actual.
+3. Leer los archivos fuente reales antes de editarlos.
+4. No repetir tareas completadas ni asumir que un commit histórico es el HEAD actual.
+5. No modificar pedidos reales, precios, productos ni datos de producción sin autorización.
+6. Crear respaldos antes de modificar archivos.
+7. Preferir cambios pequeños y acotados.
+8. Compilar y probar cada etapa; no afirmar éxito sin evidencia.
+9. Actualizar la documentación al completar una etapa.
+10. No mezclar este proyecto con la aplicación administrativa.
 
-Antes de continuar:
-1. Leer este documento completo.
-2. Leer docs/ESTADO_Y_HOJA_DE_RUTA.md.
-3. Revisar el estado real de GitHub, rama main.
-4. Leer los archivos actuales antes de modificarlos.
-5. No repetir tareas ya completadas.
-6. No cambiar decisiones aprobadas sin autorización.
-7. No modificar pedidos reales ni datos de producción sin autorización.
-8. Crear respaldos antes de editar.
-9. Compilar y probar cada modificación.
-10. Actualizar estos documentos y publicarlos en GitHub al terminar cada etapa.
+La documentación reúne decisiones históricas publicadas en GitHub y avances más recientes documentados en Termux. Si hay discrepancias, verificar el código y el estado del backend; no inventar una resolución.
 
-La recuperación automática está completada y probada. La siguiente prioridad funcional es mejorar el proceso de pedido.
+## 2. Identidad, repositorio y entorno
 
-# 2. IDENTIDAD Y OBJETIVO
+- Nombre: Arepas El Cóndor — aplicación para clientes.
+- Carpeta: `~/ArepasElCondor`
+- Repositorio: `Sanlobo3-glitch/Arepas-el-condor-`
+- Rama de trabajo principal: `main`
+- Paquete: `com.arepaselcondor.app`
+- Kotlin + Jetpack Compose.
+- Backend: Supabase REST/RPC.
+- Proyecto Supabase: `bznceibkjlkwuhwedckm`
+- URL conocida: `https://bznceibkjlkwuhwedckm.supabase.co`
+- Desarrollo habitual: teléfono Android y Termux, sin PC ni ADB.
 
-Nombre: Arepas El Cóndor.
+### Herramientas
 
-Aplicación Android para que los clientes consulten productos, seleccionen cantidades y confirmen pedidos rápidamente.
-
-Objetivo de experiencia:
-- Abrir la aplicación.
-- Consultar productos.
-- Seleccionar cantidades.
-- Confirmar pedido.
-- Consultar seguimiento.
-
-La aplicación debe ser ligera y sencilla.
-
-La mascota de la marca es una mazorca, no un ave.
-
-# 3. REPOSITORIO
-
-GitHub:
-https://github.com/Sanlobo3-glitch/Arepas-el-condor-
-
-Rama principal: main.
-
-Carpeta local:
-~/ArepasElCondor
-
-Paquete:
-com.arepaselcondor.app
-
-IMPORTANTE:
-Este repositorio es independiente de Contable_Pro.
-Todos los comandos Git deben ejecutarse dentro de ~/ArepasElCondor.
-Nunca modificar el remoto del repositorio padre.
-Nunca ejecutar git add desde la carpeta home o desde un directorio superior.
-
-# 4. TECNOLOGÍAS Y CONFIGURACIÓN
-
-- Android nativo.
-- Kotlin.
-- Jetpack Compose.
-- Supabase.
-- GitHub.
-- Desarrollo desde Termux en teléfono Android.
-
-Versiones conocidas:
 - Java 17.
-- Gradle Wrapper 8.9.
-- Android Gradle Plugin 8.1.0.
-- Kotlin plugin 1.9.10.
-- compileSdk 34.
-- minSdk 26.
-- targetSdk 34.
+- Gradle Wrapper del proyecto; documentación histórica indica Gradle 8.9.
+- SDK local conocido: `/data/data/com.termux/files/home/Android/Sdk`.
+- Configuración local AAPT2 conocida en `~/.gradle/gradle.properties`:
+  `android.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2`
+- No publicar rutas privadas de Termux ni modificar Gradle, AGP, Kotlin o SDK sin justificación y autorización.
 
-No cambiar versiones sin una razón técnica demostrada y autorización.
+Compilar:
 
-Compilación:
-
+```bash
 cd ~/ArepasElCondor
 bash ./gradlew --no-daemon assembleDebug
+```
 
-APK:
-app/build/outputs/apk/debug/app-debug.apk
+Copiar APK:
 
-Copiar APK a Descargas:
-
+```bash
 cp app/build/outputs/apk/debug/app-debug.apk /storage/emulated/0/Download/ArepasElCondor.apk
+```
 
-# 5. CONFIGURACIÓN LOCAL DE TERMUX
+## 3. Identidad visual y catálogo comercial histórico
 
-AAPT2 usa una configuración local en:
+Colores aprobados:
+- Verde `#39833C`
+- Amarillo `#E5D900`
+- Naranja `#B45309`
+- Crema `#FFF8ED`
+- Oscuro `#382316`
 
-~/.gradle/gradle.properties
+Logo oficial: `logo_condor.png`. La mascota de la marca es una mazorca, no un ave. Splash históricamente configurado en 2200 ms. No cambiar identidad visual ni textos aprobados sin autorización.
 
-android.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2
+Precios históricos aprobados en COP (no asumir que siguen siendo los precios vigentes del catálogo remoto; consultar Supabase antes de mostrarlos como actuales):
 
-No publicar esta ruta local ni introducirla en archivos compartidos.
-
-No modificar configuraciones de SDK o Gradle sin necesidad.
-
-# 6. ARCHIVOS PRINCIPALES
-
-app/src/main/java/com/arepaselcondor/app/MainActivity.kt
-
-app/src/main/java/com/arepaselcondor/app/CustomerOrderDialog.kt
-
-app/src/main/java/com/arepaselcondor/app/SupabaseOrders.kt
-
-app/src/main/java/com/arepaselcondor/app/SupabaseSession.kt
-
-Logo:
-app/src/main/res/drawable-nodpi/logo_condor.png
-
-Leer siempre los archivos actuales antes de editarlos.
-
-# 7. IDENTIDAD VISUAL
-
-Colores:
-- Verde: 0xFF39833C
-- Amarillo: 0xFFE5D900
-- Naranja: 0xFFB45309
-- Crema: 0xFFFFF8ED
-- Oscuro: 0xFF382316
-
-Textos aprobados:
-- ¡El sabor que reúne a la familia!
-- Tradición, sabor y calidad en cada arepa.
-- 100% NATURAL
-
-Tiempo de splash conocido: 2200 ms.
-
-No cambiar la identidad visual sin autorización.
-
-# 8. CATÁLOGO OFICIAL (PRECIOS EN COP)
-
-| Producto | Presentación | Precio |
+| Producto | Presentación histórica | Precio histórico |
 |---|---|---:|
 | Arepa tradicional | Unidad | $150 |
 | Arepa pequeña | Unidad | $125 |
@@ -150,284 +79,190 @@ No cambiar la identidad visual sin autorización.
 | Masa blanca | Libra | $1.500 |
 | Masa amarilla | Libra | $1.500 |
 
-IMPORTANTE:
-- Arepa tradicional es un producto único por unidad.
-- Arepa grande cuesta $3.000 por paquete de cinco, no $5.000.
-- No cambiar precios ni presentaciones sin autorización.
+Corrección comercial expresa: Arepa grande paquete x5 se corrigió a $3.000, no $5.000. No restablecer precios estáticos si el catálogo de Supabase es la fuente vigente.
 
-# 9. CARRITO Y PRODUCTOS
+## 4. Arquitectura y archivos principales
 
-Modelo conocido:
+- `MainActivity.kt`: pantalla principal y coordinación.
+- `SupabaseCatalog.kt`: lectura y tratamiento del catálogo.
+- `SupabaseOrders.kt`: creación/consulta de pedidos y recuperación de datos.
+- `SupabaseSession.kt`: autenticación anónima y persistencia segura.
+- `CustomerOrderDialog.kt`: formulario y confirmación del pedido.
+- `CustomerOrdersDialog.kt`: historial del cliente.
+- `UiComponents.kt`: componentes visuales.
+- `AndroidManifest.xml`.
+- `supabase/migrations/`: migraciones SQL versionadas.
 
-CondorProduct(category,name,presentation,price,saleUnit,arepasPerSale).
+Inspeccionar rutas y código real antes de asumir que los nombres o funciones permanecen sin cambios.
+
+## 5. Catálogo dinámico
+
+La versión documentada en Termux obtiene el catálogo desde `public.products` en Supabase.
+
+- Solo muestra productos activos.
+- Ordena mediante `sort_order` y nombre.
+- El modelo contempla categoría, nombre, presentación, precio, unidad de venta y cantidad de unidades por paquete.
+- Unidades de venta contempladas: unidad, paquete y libra.
+- Las fotos se obtienen de la URL registrada para el producto.
+- Existe caché local del último catálogo válido para tolerar fallos temporales.
+- Si el servidor devuelve un catálogo vacío válido, se elimina la caché anterior para no mostrar productos que administración haya ocultado.
+
+Verificar en código el comportamiento ante errores HTTP, respuestas vacías y caché antes de modificarlo. La administración modifica el catálogo compartido; los cambios deben reflejarse en el cliente sin alterar pedidos históricos.
+
+## 6. Carrito y cantidades
+
+Modelo histórico: `CondorProduct(category,name,presentation,price,saleUnit,arepasPerSale)`.
 
 Categorías:
 - Arepas.
 - Otras presentaciones.
 - Productos por libra.
 
-El carrito contempla:
-- Cantidades.
-- Incrementos rápidos +10, +20, +50 y +100.
-- Campo para cantidad manual.
-- Totales en pesos colombianos.
-- Conteo de paquetes, unidades y libras.
+El carrito maneja cantidades, cantidades manuales, incrementos rápidos (+10, +20, +50, +100), precios y totales. Debe distinguir productos vendidos por unidad, paquetes y libras. No alterar cálculos sin revisar implementación y probar casos manuales, incluidos pedidos grandes.
 
-Se contemplan pedidos grandes, incluso cercanos a 900 unidades.
+Antecedente de corrección: se reportó un comportamiento en el que escribir 50 y pulsar agregar mostraba 51 y continuaba sumando de uno en uno. Se realizaron cambios posteriores de cantidades manuales; validar el comportamiento real antes de darlo por resuelto.
 
-No modificar los cálculos sin revisar el código y probar los resultados.
+## 7. Sesión y recuperación automática de datos
 
-# 10. ACCESO DEL CLIENTE: DECISIONES APROBADAS
+La app utiliza autenticación anónima de Supabase. La sesión se conserva cifrada con Android Keystore. Identificadores locales históricos:
+- `condor_secure_session`
+- `condor_session_key`
 
-Se aprobaron dos modalidades.
+La recuperación documentada en Termux usa `loadCustomerData(session)` en `SupabaseOrders.kt` y consulta datos de `customer_profiles` (nombre/teléfono) y/o el pedido más reciente (dirección, barrio y notas). Al abrir el formulario, `CustomerOrderDialog.kt` intenta recuperar datos y completa solo campos vacíos; no debe sobrescribir lo que el cliente ya escribió.
 
-CLIENTE NUEVO:
-- Compra rápida.
-- Sin registro obligatorio.
-- Sin PIN obligatorio.
-- Puede realizar un pedido directamente.
+Históricamente se informó que:
+- La recuperación fue compilada y probada en el teléfono.
+- Los datos guardados aparecieron correctamente.
+- La recuperación no crea pedidos.
+- Si falla, el cliente puede completar manualmente y reintentar.
+- La recuperación depende de conservar la sesión anónima del dispositivo; borrar datos, reinstalar o cambiar de teléfono puede perder esa identidad.
 
-CLIENTE HABITUAL:
-- Recuperación automática de sus datos.
-- Puede activar un PIN opcional de cuatro dígitos.
-- El PIN no es obligatorio para todos.
-- La compra nunca debe depender de recordar un PIN.
+No afirmar que la sesión se puede restaurar en otro dispositivo mediante un PIN local.
 
-OBJETIVO:
-Un cliente habitual debe poder abrir la app, seleccionar productos y confirmar en aproximadamente tres segundos, sin volver a escribir sus datos.
+## 8. Pedidos e idempotencia
 
-# 11. DISEÑO DEL PIN OPCIONAL
+El formulario solicita nombre, WhatsApp, dirección, barrio y observaciones. La validación histórica exige nombre, teléfono con al menos siete dígitos, dirección, barrio y carrito no vacío.
 
-- PIN local de cuatro dígitos.
-- Protección mediante Android Keystore.
-- El administrador no debe conocer ni establecer el PIN.
-- Si el cliente lo pierde, contacta soporte desde su WhatsApp registrado.
-- El administrador verifica que controla el número y autoriza el reinicio.
-- El cliente crea personalmente su nuevo PIN.
-- No se requiere SMS.
+La implementación más reciente documentada en Termux usa RPC:
+`create_customer_order_idempotent`
 
-ADVERTENCIA TÉCNICA:
-Un PIN guardado solamente en el dispositivo no restaura por sí solo una sesión de Supabase en otro teléfono ni después de reinstalar la app.
+Migración:
+`supabase/migrations/20261205000100_customer_order_idempotency.sql`
 
-Antes de implementar recuperación entre dispositivos, diseñar un procedimiento seguro de vinculación.
-No afirmar que el PIN local restaura una sesión perdida.
+La app conserva un identificador de solicitud asociado a la huella del pedido, usando preferencias locales (prefijo histórico `request_` y referencia a `condor_order_retry`). Esto permite que un reintento de la misma operación no cree otro pedido. No retirar ni debilitar la idempotencia sin diseñar, implementar y probar una alternativa segura.
 
-# 12. SEGUIMIENTO DE PEDIDOS
+Reglas:
+- No mostrar éxito hasta recibir confirmación del backend.
+- No limpiar carrito ni datos antes de confirmar satisfactoriamente.
+- Manejar doble pulsación, espera, desconexión y reintentos.
+- Nunca crear pedidos de prueba en producción sin autorización.
 
-El usuario aprobó incorporar seguimiento en la aplicación del cliente.
+### Antecedentes de pedidos reales (solo lectura)
 
-Estados propuestos:
+Se documentaron dos pedidos reales:
+- Pedido N.º 1: existe en producción. Se advirtió que una cantidad 70 correspondía a paquetes y no necesariamente a 70 arepas individuales. No modificar ni reinterpretar sin confirmación.
+- Pedido N.º 2: verificado mediante consulta de solo lectura en Supabase; estado `pending`, fecha 3 de diciembre de 2026 03:36:12 UTC (2 de diciembre, 10:36 p. m. Colombia), Arepa tradicional, 40 unidades, $150 cada una, total $6.000 COP.
+
+Estos antecedentes son históricos, no una invitación a modificar pedidos.
+
+## 9. Historial y seguimiento
+
+La versión documentada en Termux incluye historial de pedidos filtrado por identidad de sesión del cliente, hasta 50 pedidos y carga de líneas de detalle bajo demanda. La interfaz ha usado fecha/hora de `America/Bogota`.
+
+El historial no equivale necesariamente a un flujo completo de seguimiento en tiempo real. Verificar qué estados muestra el código actual y cómo se actualizan.
+
+Decisión histórica aprobada para seguimiento: estados propuestos:
 1. Pedido recibido.
 2. En preparación.
 3. Listo para entregar.
 4. En camino.
 5. Entregado.
 
-Cada cliente solo debe consultar sus propios pedidos.
+Antes de afirmar que todos están implementados, revisar la lógica administrativa, los valores reales de estado y el código del cliente. Cada cliente solo puede consultar sus propios pedidos.
 
-La consulta debe respetar las políticas RLS de Supabase.
+## 10. PIN opcional: decisión futura, no implementada
 
-# 13. APLICACIÓN ADMINISTRATIVA FUTURA
+Decisión aprobada históricamente:
+- Clientes nuevos compran sin registro ni PIN obligatorio.
+- Clientes habituales podrían activar PIN opcional de cuatro dígitos.
+- PIN protegido localmente con Android Keystore.
+- El administrador no debe conocer ni establecer el PIN.
+- Si se pierde, se planteó soporte y verificación del WhatsApp registrado.
+- El PIN local no restaura por sí solo una sesión anónima perdida, ni vincula automáticamente otro dispositivo.
 
-Se desarrollará una aplicación independiente para el propietario.
+No implementar antes de completar estabilidad del catálogo, pedidos, reintentos e historial. Diseñar recuperación y vinculación segura antes de codificar.
 
-Funciones previstas:
-- Recibir pedidos.
-- Consultar datos del cliente.
-- Ver detalle y cantidades.
-- Buscar y filtrar pedidos.
-- Cambiar estados.
-- Asignar rutas numeradas del 1 al 5.
-- Consultar historial.
-- Generar reportes.
-- Exportar información a Excel.
-- Preparar información para impresión.
+## 11. Relación con la aplicación administrativa
 
-La aplicación administrativa tendrá permisos separados de la aplicación del cliente.
+Proyecto separado:
+- Carpeta: `~/ArepasElCondorAdmin`
+- Repositorio: `Sanlobo3-glitch/Admin-Arepas-el-Condor-`
+- Paquete: `com.arepaselcondor.admin`
 
-# 14. AUTOMATIZACIONES FUTURAS
+Ambas apps comparten el proyecto Supabase, pero no deben compartir por copia sus archivos, paquetes, recursos ni sesiones. Administración configura catálogo, productos y operaciones; la app cliente consume el catálogo y registra pedidos.
 
-Se consideran:
-- Aviso al propietario cuando llega un pedido.
-- Confirmación al cliente.
-- Compartir pedido por WhatsApp.
-- Avisos de cambios de estado.
-- Reportes diarios.
-- Reportes por ruta.
+## 12. Seguridad y Supabase
 
-No implementar estas funciones antes de completar las etapas prioritarias.
-
-# 15. SUPABASE Y SEGURIDAD
-
-Proyecto Supabase:
-- Project ID: bznceibkjlkwuhwedckm
-- URL: https://bznceibkjlkwuhwedckm.supabase.co
-- Región: us-west-2
-
-La aplicación utiliza autenticación anónima y una sesión protegida localmente.
-
-Identificadores conocidos:
-- condor_secure_session
-- condor_session_key
-
-Archivos principales:
-- SupabaseSession.kt
-- SupabaseOrders.kt
-
-RPC conocida:
-create_customer_order
-
-Se indicó que utiliza SECURITY INVOKER y realiza las operaciones del pedido de forma transaccional.
-
-REGLAS DE SEGURIDAD:
 - Mantener RLS activado.
-- Los clientes solo pueden consultar sus propios datos y pedidos.
-- Los permisos administrativos deben estar separados.
-- Nunca incluir service_role ni sb_secret en la aplicación Android.
-- No publicar secretos en GitHub.
+- Nunca incluir `service_role` ni `sb_secret` en Android.
 - No imprimir tokens ni credenciales en logs.
-- No desactivar RLS para solucionar errores.
-- No modificar la base de datos sin revisar primero el esquema y las políticas.
+- No desactivar RLS para resolver errores.
+- No modificar esquema, RPC, políticas o datos de producción sin revisar antes su estado y contar con autorización.
+- Usar permisos de cliente limitados a sus propios datos.
+- Los permisos administrativos deben mantenerse separados.
 - No crear pedidos de prueba en producción sin autorización.
 
-# 16. ESTADO DE LOS PEDIDOS
+El historial técnico anterior menciona una RPC `create_customer_order` con `SECURITY INVOKER`; la implementación de idempotencia posterior documenta `create_customer_order_idempotent`. Inspeccionar migraciones y funciones reales antes de cambiar o asumir cuál está activa.
 
-Se confirmó que la aplicación inserta pedidos reales en Supabase.
+## 13. Historial Git conocido
 
-Pedido N.º 1:
-- Existe en producción.
-- No modificarlo ni eliminarlo sin autorización.
-- Una cantidad de 70 registrada correspondía a paquetes, no necesariamente a 70 arepas individuales. No corregir cantidades sin confirmar su significado.
+Referencias históricas:
+- `41f116b`: actualización visual de la app cliente.
+- `b4c574c`: catálogo dinámico desde Supabase con fotos y nuevo diseño.
+- `2f193de`: corrección de cantidades manuales y prevención de pedidos duplicados.
 
-Pedido N.º 2:
-- Verificado directamente en Supabase mediante consulta de solo lectura.
-- Estado: pending.
-- Fecha: 3 de diciembre de 2026, 03:36:12 UTC (2 de diciembre, 10:36 p. m. hora Colombia).
-- Producto: Arepa tradicional.
-- Cantidad: 40 unidades.
-- Precio unitario: $150 COP.
-- Total: $6.000 COP.
-- Una línea de producto.
-- La aplicación mostró correctamente el número de pedido N.º 2 al cliente.
+No asumir que el HEAD actual es alguno de estos. Confirmar con `git log --oneline -5` y `git status`.
 
-No modificar ni eliminar pedidos reales sin autorización.
-No crear pedidos de prueba en producción.
+## 14. Procedimiento Git seguro
 
-# 17. RECUPERACIÓN AUTOMÁTICA DE DATOS
+Ejecutar siempre desde `~/ArepasElCondor`, no desde `~` ni desde un repositorio padre.
 
-ESTADO: IMPLEMENTADA, COMPILADA Y PROBADA EN EL TELÉFONO.
-
-SupabaseOrders.kt contiene la función:
-loadCustomerData(session)
-
-Consulta:
-- customer_profiles: full_name y phone.
-- orders: delivery_address, neighborhood y delivery_notes del pedido más reciente.
-
-CustomerOrderDialog.kt ya integra la recuperación al abrirse:
-- Usa LaunchedEffect(Unit) para iniciar la recuperación.
-- Obtiene la sesión mediante SupabaseSession.getOrCreate(context).
-- Llama SupabaseOrders.loadCustomerData(session).
-- Recupera nombre, WhatsApp, dirección, barrio y notas.
-- Solo rellena campos que estén vacíos; no sobrescribe lo que el cliente ya escribió.
-- Muestra indicador y texto mientras recupera los datos.
-- Muestra el error si falla y permite reintentar.
-- Permite completar manualmente los datos.
-- La recuperación no crea pedidos.
-
-SupabaseSession.kt conserva la sesión cifrada mediante Android Keystore.
-
-PRUEBA REAL:
-- El propietario instaló y probó la aplicación en el teléfono.
-- La recuperación automática mostró correctamente los datos guardados.
-- La aplicación mostró el pedido N.º 2.
-- El pedido N.º 2 y su detalle fueron verificados en Supabase.
-- Compilación satisfactoria: bash ./gradlew --no-daemon assembleDebug.
-- Resultado: BUILD SUCCESSFUL.
-
-La recuperación depende de que el dispositivo conserve la sesión anónima correspondiente. No asumir que se recuperará automáticamente después de borrar los datos de la aplicación, reinstalarla o cambiar de teléfono.
-
-Pendiente de publicación en GitHub hasta confirmar el commit y el push de esta versión.
-
-# 18. GITHUB Y PUBLICACIÓN
-
-Repositorio:
-Sanlobo3-glitch/Arepas-el-condor-
-
-Rama principal:
-main
-
-Todos los comandos Git deben ejecutarse desde:
-
+```bash
 cd ~/ArepasElCondor
-
-Procedimiento habitual:
-
-git status
-git add -A
 git status --short
-git diff --cached --stat
-git commit -m "Descripción del cambio"
-git push
-git status
+git log --oneline -5
+```
 
-Antes de confirmar:
-- Revisar los archivos preparados.
-- No subir APK.
-- No subir respaldos.
-- No subir claves ni secretos.
-- No subir configuraciones privadas.
+Antes de publicar:
+- Revisar cada diff.
+- Agregar solo archivos previstos, no usar `git add .` a ciegas.
+- Excluir `respaldos_recuperacion/`, APK, secretos y archivos locales.
+- Ejecutar `git diff --check`.
+- Revisar `git diff --cached --stat` y `git diff --cached`.
+- Hacer commit y `git push origin main` solo tras autorización/confirmación.
+- Comprobar al final que `HEAD` y `origin/main` coincidan.
 
-El .gitignore ya excluye archivos de compilación, APK, respaldos y configuraciones locales.
+## 15. Forma de trabajo con el propietario
 
-# 19. FORMA DE TRABAJO CON EL PROPIETARIO
-
-El propietario desarrolla desde Termux en un teléfono Android.
-
-Por tanto:
-- Dar comandos cortos y fáciles de copiar.
-- Evitar instrucciones que requieran computadora o ADB.
-- No enviar demasiados cambios simultáneos.
+El propietario trabaja desde Termux en Android:
+- Dar bloques cortos, claros y copiables.
+- No pedir PC ni ADB.
+- Trabajar un paso a la vez.
 - Explicar qué hace cada comando.
-- Esperar resultados de compilación y comandos importantes.
-- No afirmar que un cambio se ejecutó si no se ha comprobado.
-- No afirmar que un pedido llegó a Supabase sin verificarlo.
-- Crear respaldos antes de modificar archivos importantes.
-- Compilar y probar antes de avanzar.
+- Esperar el resultado de compilación y de comandos críticos.
+- No afirmar que se editó el teléfono o se publicó algo si no se ha comprobado.
+- Crear respaldos antes de cambios.
+- No cambiar herramientas de compilación sin autorización.
 
-El propietario quiere controlar los cambios y mantener GitHub actualizado.
+## 16. Prioridades y principio de continuidad
 
-# 20. PRIORIDAD ACTUAL
+Priorizar:
+1. Estabilidad y sincronización del catálogo.
+2. Cantidades manuales y cálculo correcto de totales.
+3. Confirmación de pedido, idempotencia y manejo de fallos.
+4. Recuperación de datos sin sobrescribir entradas.
+5. Historial y estados de pedido.
+6. Pruebas integrales en el teléfono.
+7. Solo después evaluar PIN y automatizaciones.
 
-La recuperación automática de datos está implementada y probada.
-
-PRIMER PASO:
-Publicar en GitHub el cambio de CustomerOrderDialog.kt y actualizar esta documentación y docs/ESTADO_Y_HOJA_DE_RUTA.md. Verificar que HEAD coincida con origin/main.
-
-SIGUIENTE ETAPA FUNCIONAL:
-Mejorar el proceso de pedido:
-1. Evitar que reaparezca un formulario vacío después de confirmar.
-2. Mantener visible el resultado y el número del pedido.
-3. Limpiar el carrito únicamente después de confirmar correctamente el pedido.
-4. Revisar el comportamiento de cierre y reapertura del formulario.
-
-Después continuar con seguridad del envío y el historial/seguimiento de pedidos.
-
-No empezar la aplicación administrativa ni el PIN antes de completar las etapas prioritarias.
-
-Antes de modificar Supabase, revisar esquema, funciones y RLS. No desactivar políticas ni modificar pedidos reales sin autorización.
-
-# 21. PRINCIPIO FUNDAMENTAL
-
-GitHub es la memoria técnica oficial del proyecto.
-
-Cada nueva sesión de IA debe leer estos documentos y revisar el código actual antes de continuar.
-
-Al finalizar cada etapa debe registrar:
-- Qué se modificó.
-- Qué se probó.
-- Resultado de compilación.
-- Errores pendientes.
-- Siguiente tarea exacta.
-
-No depender de la memoria de conversaciones anteriores.
+GitHub es la memoria técnica publicada. Cada etapa debe registrar cambios, pruebas, compilación, errores pendientes y siguiente tarea exacta. No depender únicamente de conversaciones anteriores.

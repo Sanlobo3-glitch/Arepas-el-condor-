@@ -1,185 +1,108 @@
-# AREPAS EL CÓNDOR
-## Estado actual y hoja de ruta oficial
+# Arepas El Cóndor — estado y hoja de ruta (clientes)
 
-Última actualización: 3 de diciembre de 2026.
+Última integración documental: 7 de diciembre de 2026. Los estados aquí reflejan lo documentado en GitHub y Termux; confirmar con código, backend y pruebas antes de declarar una función verificada actualmente.
 
-Este documento registra el estado real del desarrollo, las decisiones aprobadas y el orden de trabajo. Debe actualizarse al completar cada fase.
+## 1. Estado funcional documentado
 
-## 1. Estado actual
+| Área | Estado documentado | Nota |
+|---|---|---|
+| Catálogo dinámico desde `public.products` | Implementado | Activos, orden, precio, presentación e imagen |
+| Caché del catálogo | Implementado | Revisar comportamiento ante fallos y catálogo vacío |
+| Carrito y cantidades manuales | Implementado | Volver a probar cantidades y botones |
+| Formulario de pedido | Implementado | Nombre, WhatsApp, dirección, barrio y notas |
+| Sesión anónima persistente | Implementado | Android Keystore |
+| Recuperación automática de datos | Implementada y probada históricamente | Depende de conservar la sesión |
+| Creación idempotente | Implementada en el código documentado | RPC `create_customer_order_idempotent` |
+| Historial de pedidos | Implementado en la versión documentada en Termux | Verificar aislamiento y detalles |
+| Fotos y nuevo diseño | Integrados según referencias Git | Verificar HEAD y aspecto actual |
+| PIN opcional | No implementado | Decisión futura |
+| Seguimiento completo por etapas | Requiere verificación | Hay estados propuestos históricamente |
+| Notificaciones | No implementadas/documentadas como futuras | Requieren diseño backend |
 
-- Aplicación Android desarrollada en Kotlin y Jetpack Compose.
-- Proyecto local: `~/ArepasElCondor`.
-- Repositorio: `Sanlobo3-glitch/Arepas-el-condor-`.
-- Rama principal: `main`.
-- Catálogo, carrito y formulario de pedidos implementados.
-- Conexión con Supabase implementada.
-- Sesión anónima protegida mediante Android Keystore.
-- Existe un primer pedido real verificado en Supabase. No modificarlo ni eliminarlo.
-- La compilación Android ha sido exitosa.
-- El repositorio tiene un commit inicial publicado.
-- La documentación permanente del proyecto está en `README.md` y `CONTEXTO_PROYECTO_IA.md`.
+## 2. Pruebas y antecedentes documentados
 
-Para conocer detalles técnicos, catálogo, precios, estructura y reglas, leer obligatoriamente `CONTEXTO_PROYECTO_IA.md`.
+- La recuperación automática se reportó compilada y probada en el teléfono; completó campos vacíos y no creó pedidos.
+- El pedido N.º 2 fue verificado históricamente en Supabase mediante consulta de solo lectura: 40 arepas tradicionales, $150 COP por unidad, total $6.000 COP, estado `pending`.
+- Se informó compilación exitosa en etapas anteriores. No asumir que el código actual compila hasta ejecutar la compilación después de los cambios vigentes.
+- La prevención de duplicados se incorporó mediante RPC idempotente; requiere pruebas controladas de reintento sin crear pedidos reales innecesarios.
 
-## 2. Decisiones funcionales aprobadas
+## 3. Próximas verificaciones prioritarias
 
-### Clientes nuevos
-- Compra rápida sin registro obligatorio.
-- No exigir PIN para comprar.
-- Formulario sencillo y directo.
+1. **Estado del repositorio:** revisar rama, HEAD, remoto, `git status` y diferencias con `origin/main`.
+2. **Catálogo:** cambiar en administración precio, presentación, imagen, orden y visibilidad en un entorno autorizado; comprobar reflejo en cliente.
+3. **Caché/conectividad:** probar primera carga, caída de Internet, último catálogo válido y recuperación de conexión. Comprobar especialmente la respuesta vacía válida.
+4. **Cantidades:** probar entrada manual (por ejemplo 50) y cada incremento (+10, +20, +50, +100); comprobar que no se sume una unidad inesperada ni se dupliquen cantidades.
+5. **Totales:** comprobar unidad, paquete y libra, precio unitario, cantidad por paquete y total COP.
+6. **Formulario:** verificar validaciones, recuperación de datos y que los datos escritos manualmente no sean sobrescritos.
+7. **Pedidos:** usar solo un entorno/datos de prueba autorizado; comparar líneas, cantidades, precios y total con backend.
+8. **Idempotencia:** simular reintento de una misma solicitud y confirmar que no crea un segundo pedido. No realizar pruebas destructivas en producción.
+9. **Historial:** verificar que cada cliente solo vea sus pedidos, que detalles y fechas sean correctos y que los estados correspondan al backend.
+10. **Ciclo de vida:** revisar cierre/reapertura del formulario, confirmación visible, número de pedido y limpieza del carrito solo después de confirmación.
+11. **Seguridad:** revisar RLS, permisos, ausencia de secretos y manejo de errores.
 
-### Clientes habituales
-- Recuperación automática de sus datos.
-- PIN opcional de cuatro dígitos.
-- El PIN no debe impedir realizar pedidos.
-- La recuperación debe ser segura y no depender exclusivamente del PIN.
+## 4. Hoja de ruta
 
-### Seguimiento de pedidos
-Estados aprobados:
-1. Pedido recibido.
-2. En preparación.
-3. Listo para entregar.
-4. En camino.
-5. Entregado.
+### Fase A — catálogo y cantidades
+**Estado: implementado según código/documentación; pruebas de regresión pendientes.**
+- Catálogo remoto, imágenes, unidades de venta, caché y orden.
+- Confirmar cantidades manuales e incrementos.
+- Confirmar sincronización de cambios desde administración.
 
-### Administración
-- Aplicación administrativa independiente de la aplicación del cliente.
-- Gestión de pedidos y estados.
-- Asignación de rutas numeradas del 1 al 5.
-- Historial, reportes y exportación a Excel.
+### Fase B — envío confiable de pedidos
+**Estado: idempotencia documentada como implementada; regresión pendiente.**
+- Confirmar respuesta del backend antes de mostrar éxito.
+- Bloquear doble pulsación mientras se envía.
+- Mantener resultado y número del pedido.
+- Limpiar carrito solo tras confirmación.
+- Manejar desconexión y reintento sin duplicar.
 
-## 3. Hoja de ruta
+### Fase C — recuperación de datos del cliente
+**Estado: implementada y probada históricamente.**
+- Recuperar nombre, WhatsApp, dirección, barrio y notas.
+- Completar solo campos vacíos.
+- Mantener edición manual y reintento ante error.
+- Recordar dependencia de sesión anónima persistente.
 
-### Fase 1. Recuperación automática de datos
-**Estado: COMPLETADA Y PROBADA EN EL TELÉFONO.**
+### Fase D — historial y seguimiento
+**Estado: historial implementado según documentación local; seguimiento completo por validar.**
+- Ver pedidos anteriores, fecha, total, detalle y estado.
+- Respetar aislamiento por identidad/RLS.
+- Confirmar estados y actualización desde administración.
 
-- Integrada la función `loadCustomerData()` en `CustomerOrderDialog.kt`.
-- Recuperación de nombre, WhatsApp, dirección, barrio y notas.
-- La recuperación se inicia al abrir el formulario.
-- Los campos solo se rellenan si están vacíos.
-- Indicador de carga mientras se consultan los datos.
-- Mensaje de error y opción para reintentar.
-- El cliente puede completar los datos manualmente.
-- No se crean pedidos durante la recuperación.
+### Fase E — PIN opcional
+**Estado: pendiente, no implementado.**
+- Solo para clientes habituales que lo activen voluntariamente.
+- Proteger localmente con Android Keystore.
+- Diseñar vinculación y recuperación de identidad; el PIN local no restaura una sesión anónima perdida.
+- No bloquear compra rápida de clientes nuevos.
 
-Prueba satisfactoria en el teléfono: se recuperaron los datos del cliente y se mostró el pedido N.º 2. La compilación con `bash ./gradlew --no-daemon assembleDebug` terminó con `BUILD SUCCESSFUL`.
+### Fase F — automatizaciones
+**Estado: pendiente.**
+- Notificación al propietario, confirmación al cliente y avisos de cambios de estado.
+- Diseñar backend, permisos, privacidad y comportamiento ante fallos antes de implementar.
 
-La recuperación depende de que se conserve la sesión anónima cifrada en el dispositivo.
+### Fase G — pruebas y publicación
+**Estado: pendiente de revisión final por versión.**
+- Compilar en Termux.
+- Probar en teléfono real.
+- Verificar permisos y aislamiento de datos.
+- Revisar APK y procedimiento de actualización.
+- Publicar solo archivos previstos y verificar `HEAD` con `origin/main`.
 
-### Fase 2. Mejorar el proceso de pedido
-**Estado: PENDIENTE.**
+## 5. Registro histórico resumido
 
-- Revisar el formulario y el resumen del carrito.
-- Evitar que aparezca nuevamente un formulario vacío después de confirmar.
-- Mostrar claramente el resultado y número del pedido.
-- Limpiar el carrito únicamente cuando el pedido se haya confirmado correctamente.
+- 2–3 de diciembre de 2026: decisiones de compra rápida, PIN opcional futuro, seguimiento y app administrativa separada.
+- 4 de diciembre de 2026: recuperación automática reportada integrada y probada; pedido N.º 2 verificado en Supabase por consulta de solo lectura.
+- 5 de diciembre de 2026: migración de idempotencia documentada en `supabase/migrations/20261205000100_customer_order_idempotency.sql`.
+- Referencias Git conocidas: `2f193de` (cantidades/idempotencia), `41f116b` (rediseño visual), `b4c574c` (catálogo dinámico con fotos). Confirmar el historial real antes de publicar.
 
-### Fase 3. Seguridad del envío
-**Estado: PENDIENTE.**
+## 6. Reglas para continuar
 
-- Prevenir envíos duplicados por pulsaciones repetidas.
-- Mostrar estados de carga.
-- Manejar errores de red y respuestas del servidor.
-- No informar éxito si Supabase no confirmó el pedido.
-
-### Fase 4. PIN opcional
-**Estado: PENDIENTE.**
-
-- Crear configuración voluntaria de PIN de cuatro dígitos.
-- Protegerlo mediante Android Keystore.
-- No almacenar ni mostrar el PIN al administrador.
-- Diseñar recuperación segura mediante soporte y verificación del WhatsApp registrado.
-- Resolver la vinculación de identidad si se pierde la sesión anónima o se cambia de teléfono.
-
-### Fase 5. Historial y seguimiento
-**Estado: PENDIENTE.**
-
-- Consultar pedidos anteriores del cliente.
-- Mostrar número, fecha, total y estado.
-- Actualizar el seguimiento sin exponer pedidos de otros clientes.
-
-### Fase 6. Aplicación administrativa
-**Estado: PENDIENTE.**
-
-- Crear una aplicación independiente para el propietario.
-- Consultar pedidos recibidos.
-- Ver información del cliente y detalle de productos.
-- Cambiar estados de los pedidos.
-- Mantener permisos administrativos seguros.
-
-### Fase 7. Rutas y reportes
-**Estado: PENDIENTE.**
-
-- Asignar rutas del 1 al 5.
-- Organizar pedidos por ruta.
-- Consultar totales y cantidades.
-- Exportar reportes a Excel e imprimirlos.
-
-### Fase 8. Notificaciones y automatización
-**Estado: PENDIENTE.**
-
-- Avisos de nuevos pedidos al administrador.
-- Confirmaciones al cliente.
-- Notificaciones de cambios de estado.
-- Reportes diarios y por ruta.
-- Evaluar integración con WhatsApp.
-
-### Fase 9. Pruebas y lanzamiento
-**Estado: PENDIENTE.**
-
-- Probar el flujo completo en teléfonos reales.
-- Verificar compras nuevas y habituales.
-- Probar errores de conexión y envíos repetidos.
-- Comprobar permisos y aislamiento de datos.
-- Preparar APK y procedimiento de actualización.
-
-## 4. Registro de avances
-
-### 2 y 3 de diciembre de 2026
-- Repositorio inicial publicado en GitHub.
-- Documentación permanente en preparación.
-- Compilación de la aplicación verificada.
-- Aprobada la compra rápida para clientes nuevos.
-- Aprobado el PIN opcional para habituales.
-- Aprobado el seguimiento de pedidos.
-- Definida la aplicación administrativa independiente.
-- Identificada la recuperación automática de datos como prioridad, posteriormente implementada y probada el 4 de diciembre.
-
-### 4 de diciembre de 2026
-- Integrada la recuperación automática de datos en `CustomerOrderDialog.kt`.
-- Compilación correcta con Gradle sin daemon.
-- Prueba en el teléfono: datos del cliente recuperados y pedido N.º 2 mostrado correctamente.
-- Verificado en Supabase el pedido N.º 2: 40 arepas tradicionales, $150 por unidad, total $6.000 COP y estado `pending`.
-- La consulta de verificación en Supabase fue de solo lectura.
-- Fase 1 marcada como completada.
-- Pendiente publicar el cambio de código y la documentación en GitHub.
-
-## 5. Siguiente acción obligatoria
-
-1. Revisar los cambios locales de `CustomerOrderDialog.kt`.
-2. Actualizar `CONTEXTO_PROYECTO_IA.md` y esta hoja de ruta.
-3. Ejecutar `git diff --check`.
-4. Preparar únicamente los tres archivos previstos; no incluir APK, respaldos, claves ni secretos.
-5. Revisar los archivos preparados y su resumen.
-6. Crear un commit y ejecutar `git push origin main`.
-7. Verificar que `HEAD` coincida con `origin/main`.
-
-Después de publicar, la siguiente tarea funcional es la Fase 2: mejorar el proceso de pedido para evitar que aparezca un formulario vacío después de confirmar y conservar correctamente el resultado del pedido.
-
-Luego continuar con la Fase 3 de seguridad del envío y la Fase 5 de historial y seguimiento, respetando el orden y las dependencias de la hoja de ruta.
-
-No modificar la base de datos ni los pedidos reales para realizar pruebas.
-
-## 6. Reglas para continuar el desarrollo
-
-- No inventar avances ni afirmar que algo funciona sin verificarlo.
-- No cambiar precios, catálogo o decisiones aprobadas sin autorización.
-- No cambiar versiones de Gradle, Kotlin o SDK sin necesidad y autorización.
-- No introducir secretos en el APK ni en GitHub.
-- No desactivar RLS de Supabase.
-- Hacer cambios pequeños y respaldarlos.
-- Probar cada modificación antes de continuar.
-- Actualizar estos documentos al terminar cada fase.
-- El repositorio GitHub es la fuente oficial de continuidad del proyecto.
-
-**Objetivo:** construir una aplicación sencilla, rápida, confiable y segura para los clientes, junto con una herramienta administrativa independiente para gestionar el negocio.
+- No modificar pedidos reales ni datos de producción sin autorización.
+- No cambiar precios o presentaciones sin autorización.
+- No desactivar RLS ni introducir secretos.
+- No subir APK ni respaldos.
+- Respaldar archivos antes de editar.
+- Revisar diffs y ejecutar `git diff --check`.
+- No afirmar pruebas que no se hayan ejecutado.
+- Mantener el orden de prioridades y actualizar esta hoja al completar cada fase.
