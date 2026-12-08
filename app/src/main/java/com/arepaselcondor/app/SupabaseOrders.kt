@@ -49,20 +49,6 @@ object SupabaseOrders {
     private const val PUBLISHABLE_KEY =
         "sb_publishable_01Qeo8Qwqge7WLf-h1czpA_1yHqm9jo"
 
-    private val productIds = mapOf(
-        0 to "d7252470-3d78-4374-a43b-8fb74c445bd7",
-        1 to "7abbea18-61c6-4f44-8e9b-872a8603470d",
-        2 to "e4051a10-a4bc-4f7e-b110-37f218af40d6",
-        3 to "1fa4f74b-e4f6-4c66-a2ba-f3cd922b2d5a",
-        4 to "977e9585-76a3-47d5-bffe-8fc24d82407f",
-        5 to "76f1a090-494d-402c-a578-818f4f8649a2",
-        6 to "0a080e76-f16b-4974-8ca5-6284274d4781",
-        7 to "88590bed-70d6-4106-ac81-a88976eaef77",
-        8 to "152a8e5b-19c2-485b-9ba8-ca380a1ca81d",
-        9 to "26200114-c48d-4f60-8c58-72544a1f0a9e",
-        10 to "03665fd7-63a8-4258-a5f5-5032d96fef07"
-    )
-
     suspend fun createOrder(
         context: Context,
         session: CondorSession,
@@ -71,15 +57,12 @@ object SupabaseOrders {
         address: String,
         neighborhood: String,
         notes: String,
-        cart: Map<Int, Int>
+        cart: Map<String, Int>
     ): CondorOrderResult = withContext(Dispatchers.IO) {
 
         val items = JSONArray()
 
-        cart.toSortedMap().forEach { (index, quantity) ->
-            val productId = productIds[index]
-                ?: throw IOException("Producto no reconocido.")
-
+        cart.toSortedMap().forEach { (productId, quantity) ->
             if (quantity > 0) {
                 items.put(
                     JSONObject()

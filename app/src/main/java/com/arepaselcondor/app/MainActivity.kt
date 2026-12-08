@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,117 +52,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
-
-data class CondorProduct(
-    val category: String,
-    val name: String,
-    val presentation: String,
-    val price: Int,
-    val saleUnit: String,
-    val arepasPerSale: Int = 0
-)
-
-private val condorProducts = listOf(
-    // Arepas individuales
-    CondorProduct(
-        "Arepas",
-        "Arepa tradicional",
-        "Venta individual",
-        150,
-        "unidad",
-        1
-    ),
-    CondorProduct(
-        "Arepas",
-        "Arepa pequeña",
-        "Venta individual",
-        125,
-        "unidad",
-        1
-    ),
-
-    // Arepas exclusivamente por paquetes
-    CondorProduct(
-        "Arepas",
-        "Arepa mediana",
-        "Paquete de 7 unidades",
-        3000,
-        "paquete",
-        7
-    ),
-    CondorProduct(
-        "Arepas",
-        "Arepa grande",
-        "Paquete de 5 unidades",
-        3000,
-        "paquete",
-        5
-    ),
-
-    // Otros productos del catálogo anterior
-    CondorProduct(
-        "Otras presentaciones",
-        "Arepa para rellenar",
-        "Paquete de 5 unidades",
-        5000,
-        "paquete",
-        5
-    ),
-    CondorProduct(
-        "Otras presentaciones",
-        "Boyaquense grande",
-        "Paquete de 5 unidades",
-        8000,
-        "paquete",
-        5
-    ),
-    CondorProduct(
-        "Otras presentaciones",
-        "Boyaquense pequeña",
-        "Paquete de 10 unidades",
-        10000,
-        "paquete",
-        10
-    ),
-    CondorProduct(
-        "Otras presentaciones",
-        "Arepa con queso",
-        "Paquete de 2 unidades",
-        6000,
-        "paquete",
-        2
-    ),
-
-    // Productos por libra
-    CondorProduct(
-        "Productos por libra",
-        "Peto",
-        "Precio por libra",
-        1500,
-        "libra"
-    ),
-    CondorProduct(
-        "Productos por libra",
-        "Masa blanca",
-        "Precio por libra",
-        1500,
-        "libra"
-    ),
-    CondorProduct(
-        "Productos por libra",
-        "Masa amarilla",
-        "Precio por libra",
-        1500,
-        "libra"
-    )
-)
 
 private fun formatCOP(value: Int): String {
     return "$ " + String.format(Locale.US, "%,d", value).replace(',', '.')
@@ -295,26 +196,68 @@ fun CondorSplash() {
 
 @Composable
 fun CondorHome() {
-    val cart = remember { mutableStateMapOf<Int, Int>() }
-    val manualQuantities = remember { mutableStateMapOf<Int, String>() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // El carrito guarda cantidades por id de producto (viene de Supabase)
+    val cart = remember { mutableStateMapOf<String, Int>() }
+    val manualQuantities = remember { mutableStateMapOf<String, String>() }
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
     var showMyOrders by remember { mutableStateOf(false) }
 
+    var catalog by remember { mutableStateOf<List<CondorProduct>>(emptyList()) }
+    var catalogLoading by remember { mutableStateOf(true) }
+    var catalogError by remember { mutableStateOf("") }
+
+    fun reloadCatalog() {
+        catalogLoading = true
+        catalogError = ""
+        scope.launch {
+            try {
+                val session = SupabaseSession.getOrCreate(context)
+                catalog = SupabaseCatalog.load(context, session)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                catalogError = e.message ?: "No se pudo cargar el menú."
+            } finally {
+                catalogLoading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        // Muestra de inmediato el último menú guardado y lo actualiza en segundo plano
+        val cached = SupabaseCatalog.loadCached(context)
+        if (cached.isNotEmpty()) catalog = cached
+        reloadCatalog()
+    }
+
+    val productsById = catalog.associateBy { it.id }
+
+    // Si el administrador oculta un producto que estaba en el carrito, se retira solo
+    LaunchedEffect(catalog) {
+        if (catalog.isNotEmpty()) {
+            val ids = catalog.map { it.id }.toSet()
+            cart.keys.filter { it !in ids }.forEach { cart.remove(it) }
+        }
+    }
+
     val cartCount = cart.values.sum()
 
-    val cartTotal = cart.entries.sumOf { (index, quantity) ->
-        condorProducts[index].price * quantity
+    val cartTotal = cart.entries.sumOf { (id, quantity) ->
+        (productsById[id]?.price ?: 0) * quantity
     }
 
     // Total real de arepas incluidas en unidades y paquetes
-    val totalArepas = cart.entries.sumOf { (index, quantity) ->
-        condorProducts[index].arepasPerSale * quantity
+    val totalArepas = cart.entries.sumOf { (id, quantity) ->
+        (productsById[id]?.arepasPerSale ?: 0) * quantity
     }
 
     // Total de libras solicitadas
-    val totalLibras = cart.entries.sumOf { (index, quantity) ->
-        if (condorProducts[index].saleUnit == "libra") quantity else 0
+    val totalLibras = cart.entries.sumOf { (id, quantity) ->
+        if (productsById[id]?.saleUnit == "libra") quantity else 0
     }
 
     Box(
@@ -452,45 +395,83 @@ fun CondorHome() {
                     fontSize = 14.sp
                 )
 
-                // Menú agrupado por categorías
-                condorProducts.withIndex()
-                    .groupBy { it.value.category }
-                    .forEach { (category, items) ->
+                if (catalog.isEmpty()) {
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                        Text(
-                            category.uppercase(),
-                            color = CondorOrange,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.5.sp,
-                            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
-                        )
+                    when {
+                        catalogLoading -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(28.dp),
+                                    color = CondorGreen,
+                                    strokeWidth = 3.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text("Cargando el menú...", fontWeight = FontWeight.Bold)
+                            }
+                        }
 
-                        items.forEach { indexedProduct ->
-                            val index = indexedProduct.index
-                            val product = indexedProduct.value
-                            val quantity = cart[index] ?: 0
-
-                            ProductCard(
-                                product = product,
-                                quantity = quantity,
-                                manual = manualQuantities[index] ?: "",
-                                onManualChange = { input ->
-                                    manualQuantities[index] = input.filter { it.isDigit() }
-                                },
-                                onQuick = { step ->
-                                    cart[index] = (cart[index] ?: 0) + step
-                                },
-                                onAddManual = { amount ->
-                                    cart[index] = (cart[index] ?: 0) + amount
-                                    manualQuantities[index] = ""
-                                },
-                                onRemove = { cart.remove(index) }
+                        catalogError.isNotBlank() -> {
+                            CondorBanner(catalogError, CondorRed)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            CondorButton(
+                                text = "Reintentar",
+                                onClick = { reloadCatalog() },
+                                height = 48.dp,
+                                modifier = Modifier.fillMaxWidth()
                             )
+                        }
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                        else -> {
+                            Text(
+                                "Por ahora no hay productos disponibles. Vuelve a intentarlo más tarde.",
+                                color = CondorInk.copy(alpha = 0.7f),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
+                }
+
+                // Menú agrupado por categorías (viene de Supabase)
+                catalog.groupBy { it.category }.forEach { (category, items) ->
+
+                    Text(
+                        category.uppercase(),
+                        color = CondorOrange,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.5.sp,
+                        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                    )
+
+                    items.forEach { product ->
+                        val productId = product.id
+                        val quantity = cart[productId] ?: 0
+
+                        ProductCard(
+                            product = product,
+                            quantity = quantity,
+                            manual = manualQuantities[productId] ?: "",
+                            onManualChange = { input ->
+                                manualQuantities[productId] = input.filter { it.isDigit() }
+                            },
+                            onQuick = { step ->
+                                cart[productId] = (cart[productId] ?: 0) + step
+                            },
+                            onAddManual = { amount ->
+                                cart[productId] = (cart[productId] ?: 0) + amount
+                                manualQuantities[productId] = ""
+                            },
+                            onRemove = { cart.remove(productId) }
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -567,6 +548,7 @@ fun CondorHome() {
         if (showOrder) {
             OrderSummaryScreen(
                 cart = cart.toMap(),
+                products = productsById,
                 totalArepas = totalArepas,
                 totalLibras = totalLibras,
                 total = cartTotal,
@@ -625,12 +607,20 @@ private fun ProductCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
-                        .clip(CircleShape)
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(Color(0xFFFFF1D6)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(emoji, fontSize = 30.sp)
+                    Text(emoji, fontSize = 32.sp)
+                    if (!product.imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = product.imageUrl,
+                            contentDescription = product.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -763,7 +753,8 @@ private fun ProductCard(
 
 @Composable
 private fun OrderSummaryScreen(
-    cart: Map<Int, Int>,
+    cart: Map<String, Int>,
+    products: Map<String, CondorProduct>,
     totalArepas: Int,
     totalLibras: Int,
     total: Int,
@@ -786,8 +777,9 @@ private fun OrderSummaryScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CondorCard("Productos") {
-                cart.entries.sortedBy { it.key }.forEach { (index, quantity) ->
-                    val product = condorProducts[index]
+                val order = products.keys.toList()
+                cart.entries.sortedBy { order.indexOf(it.key) }.forEach { (productId, quantity) ->
+                    val product = products[productId] ?: return@forEach
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "$quantity ×",

@@ -36,7 +36,7 @@ import java.util.Locale
 
 @Composable
 fun CustomerOrderDialog(
-    cart: Map<Int, Int>,
+    cart: Map<String, Int>,
     onDismiss: () -> Unit,
     onOrderCreated: () -> Unit
 ) {
