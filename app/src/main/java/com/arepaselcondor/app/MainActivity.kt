@@ -68,6 +68,8 @@ private fun formatCOP(value: Int): String {
     return "$ " + String.format(Locale.US, "%,d", value).replace(',', '.')
 }
 
+private const val MAX_PRODUCT_QUANTITY = 1000
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -457,14 +459,24 @@ fun CondorHome() {
                             quantity = quantity,
                             manual = manualQuantities[productId] ?: "",
                             onManualChange = { input ->
-                                manualQuantities[productId] = input.filter { it.isDigit() }
+                                val digits = input.filter { it.isDigit() }.take(4)
+                                val current = cart[productId] ?: 0
+                                val remaining = (MAX_PRODUCT_QUANTITY - current).coerceAtLeast(0)
+                                val requested = digits.toIntOrNull()
+                                if (digits.isEmpty() || (requested != null && requested <= remaining)) {
+                                    manualQuantities[productId] = digits
+                                }
                             },
                             onQuick = { step ->
-                                cart[productId] = (cart[productId] ?: 0) + step
+                                val current = cart[productId] ?: 0
+                                cart[productId] = (current + step).coerceAtMost(MAX_PRODUCT_QUANTITY)
                             },
                             onAddManual = { amount ->
-                                cart[productId] = (cart[productId] ?: 0) + amount
-                                manualQuantities[productId] = ""
+                                val current = cart[productId] ?: 0
+                                if (amount in 1..(MAX_PRODUCT_QUANTITY - current)) {
+                                    cart[productId] = current + amount
+                                    manualQuantities[productId] = ""
+                                }
                             },
                             onRemove = { cart.remove(productId) }
                         )
@@ -706,7 +718,7 @@ private fun ProductCard(
                             .weight(1f)
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xFFE8F3E8))
-                            .clickable { onQuick(step) }
+                            .clickable(enabled = quantity < MAX_PRODUCT_QUANTITY) { onQuick(step) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -742,7 +754,7 @@ private fun ProductCard(
                         val amount = manual.toIntOrNull() ?: 0
                         if (amount > 0) onAddManual(amount)
                     },
-                    enabled = (manual.toIntOrNull() ?: 0) > 0,
+                    enabled = (manual.toIntOrNull() ?: 0) in 1..(MAX_PRODUCT_QUANTITY - quantity),
                     colors = listOf(CondorOrange, CondorOrangeLight),
                     height = 52.dp
                 )
