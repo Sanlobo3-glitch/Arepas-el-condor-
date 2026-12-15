@@ -71,6 +71,43 @@ object SupabaseSession {
             CondorSession(created.userId, created.accessToken)
         }
 
+    suspend fun registerDeviceToken(context: Context, fcmToken: String) {
+        require(fcmToken.length in 20..4096)
+
+        val session = getOrCreate(context)
+
+        withContext(Dispatchers.IO) {
+            val connection = (URL("$BASE_URL/functions/v1/register-device")
+                .openConnection() as HttpURLConnection)
+
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 20000
+                connection.doOutput = true
+                connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+                connection.setRequestProperty(
+                    "Authorization",
+                    "Bearer ${session.accessToken}"
+                )
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept", "application/json")
+
+                val body = JSONObject().put("fcm_token", fcmToken)
+                connection.outputStream.use {
+                    it.write(body.toString().toByteArray(Charsets.UTF_8))
+                }
+
+                val code = connection.responseCode
+                if (code !in 200..299) {
+                    throw IOException("No se pudo registrar el dispositivo ($code).")
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
     private fun anonymousSignIn(): StoredSession {
         val response = request(
             "/auth/v1/signup",

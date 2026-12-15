@@ -1,9 +1,15 @@
 package com.arepaselcondor.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -59,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -82,6 +89,28 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
+            val notificationPermissionLauncher =
+                rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { }
+
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    delay(1500)
+
+                    if (
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
+                    }
+                }
+            }
+
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = CondorGreen,
@@ -105,11 +134,32 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun CondorApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         delay(2200)
         showSplash = false
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val token = task.result
+                    scope.launch {
+                        try {
+                            SupabaseSession.registerDeviceToken(context, token)
+                        } catch (_: Exception) {
+                            // El registro FCM no debe interrumpir la aplicación.
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Firebase no debe afectar el funcionamiento de los pedidos.
+        }
     }
 
     if (showSplash) {
@@ -207,6 +257,7 @@ fun CondorHome() {
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
     var showMyOrders by remember { mutableStateOf(false) }
+    var selectedProduct by remember { mutableStateOf<CondorProduct?>(null) }
 
     var catalog by remember { mutableStateOf<List<CondorProduct>>(emptyList()) }
     var catalogLoading by remember { mutableStateOf(true) }
@@ -397,6 +448,16 @@ fun CondorHome() {
                     fontSize = 14.sp
                 )
 
+                Spacer(modifier = Modifier.height(10.dp))
+
+                CondorButton(
+                    text = if (catalogLoading) "Actualizando catálogo..." else "↻  Actualizar catálogo",
+                    onClick = { reloadCatalog() },
+                    enabled = !catalogLoading,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 if (catalog.isEmpty()) {
                     Spacer(modifier = Modifier.height(24.dp))
 
@@ -450,37 +511,24 @@ fun CondorHome() {
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
                     )
 
-                    items.forEach { product ->
-                        val productId = product.id
-                        val quantity = cart[productId] ?: 0
-
-                        ProductCard(
-                            product = product,
-                            quantity = quantity,
-                            manual = manualQuantities[productId] ?: "",
-                            onManualChange = { input ->
-                                val digits = input.filter { it.isDigit() }.take(4)
-                                val current = cart[productId] ?: 0
-                                val remaining = (MAX_PRODUCT_QUANTITY - current).coerceAtLeast(0)
-                                val requested = digits.toIntOrNull()
-                                if (digits.isEmpty() || (requested != null && requested <= remaining)) {
-                                    manualQuantities[productId] = digits
+                    items.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowItems.forEach { product ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    ProductGridCard(
+                                        product = product,
+                                        quantity = cart[product.id] ?: 0,
+                                        onClick = { selectedProduct = product }
+                                    )
                                 }
-                            },
-                            onQuick = { step ->
-                                val current = cart[productId] ?: 0
-                                cart[productId] = (current + step).coerceAtMost(MAX_PRODUCT_QUANTITY)
-                            },
-                            onAddManual = { amount ->
-                                val current = cart[productId] ?: 0
-                                if (amount in 1..(MAX_PRODUCT_QUANTITY - current)) {
-                                    cart[productId] = current + amount
-                                    manualQuantities[productId] = ""
-                                }
-                            },
-                            onRemove = { cart.remove(productId) }
-                        )
-
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
@@ -556,6 +604,55 @@ fun CondorHome() {
             }
         }
 
+        // ---------- Detalle individual del producto
+        selectedProduct?.let { product ->
+            val productId = product.id
+            val quantity = cart[productId] ?: 0
+
+            OverlayScreen(onBack = { selectedProduct = null }) {
+                OverlayHeader(
+                    title = product.name,
+                    subtitle = product.presentation,
+                    actionText = "✕  Cerrar",
+                    onAction = { selectedProduct = null }
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp)
+                ) {
+                    ProductCard(
+                        product = product,
+                        quantity = quantity,
+                        manual = manualQuantities[productId] ?: "",
+                        onManualChange = { input ->
+                            val digits = input.filter { it.isDigit() }.take(4)
+                            val current = cart[productId] ?: 0
+                            val remaining = (MAX_PRODUCT_QUANTITY - current).coerceAtLeast(0)
+                            val requested = digits.toIntOrNull()
+                            if (digits.isEmpty() || (requested != null && requested <= remaining)) {
+                                manualQuantities[productId] = digits
+                            }
+                        },
+                        onQuick = { step ->
+                            val current = cart[productId] ?: 0
+                            cart[productId] = (current + step).coerceAtMost(MAX_PRODUCT_QUANTITY)
+                        },
+                        onAddManual = { amount ->
+                            val current = cart[productId] ?: 0
+                            if (amount in 1..(MAX_PRODUCT_QUANTITY - current)) {
+                                cart[productId] = current + amount
+                                manualQuantities[productId] = ""
+                            }
+                        },
+                        onRemove = { cart.remove(productId) }
+                    )
+                }
+            }
+        }
+
         // ---------- Pantallas a pantalla completa
         if (showOrder) {
             OrderSummaryScreen(
@@ -587,6 +684,97 @@ fun CondorHome() {
         if (showMyOrders) {
             CustomerOrdersDialog(
                 onDismiss = { showMyOrders = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProductGridCard(
+    product: CondorProduct,
+    quantity: Int,
+    onClick: () -> Unit
+) {
+    val emoji = if (product.saleUnit == "libra") "🌽" else "🫓"
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        border = if (quantity > 0) BorderStroke(2.dp, CondorGreen) else null
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(Color(0xFFFFF1D6)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji, fontSize = 42.sp)
+                if (!product.imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = product.imageUrl,
+                        contentDescription = product.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (quantity > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(CondorGreen)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            "$quantity",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            Text(
+                product.name,
+                color = CondorInk,
+                fontWeight = FontWeight.Black,
+                fontSize = 14.sp,
+                maxLines = 2,
+                minLines = 2
+            )
+
+            Text(
+                product.presentation,
+                color = CondorInk.copy(alpha = 0.6f),
+                fontSize = 11.sp,
+                maxLines = 2,
+                minLines = 1
+            )
+
+            Text(
+                formatCOP(product.price),
+                color = CondorOrange,
+                fontWeight = FontWeight.Black,
+                fontSize = 17.sp
+            )
+
+            Text(
+                "Ver producto  ›",
+                color = CondorGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
             )
         }
     }
