@@ -266,3 +266,40 @@ Priorizar:
 7. Solo después evaluar PIN y automatizaciones.
 
 GitHub es la memoria técnica publicada. Cada etapa debe registrar cambios, pruebas, compilación, errores pendientes y siguiente tarea exacta. No depender únicamente de conversaciones anteriores.
+
+## 17. Notificaciones push FCM — estado al 14 de diciembre de 2026
+
+### Implementación
+
+- Firebase Cloud Messaging integrado en Android.
+- Servicio: `CondorFirebaseMessagingService.kt`.
+- Permiso Android `POST_NOTIFICATIONS` y canal `condor_pedidos`.
+- El token FCM se registra desde `SupabaseSession` mediante la Edge Function `register-device`.
+- `app/google-services.json` es local y no debe publicarse.
+- Edge Function `notify-order-status`: consulta el evento, pedido y dispositivos registrados, y envía notificaciones mediante Firebase HTTP v1.
+- El trigger `orders_notify_status_change` sobre `order_events` ejecuta `private.enqueue_order_status_notification()` para eventos `status_changed`.
+- La función utiliza `pg_net` y un secreto almacenado en Supabase Vault.
+- `order_notification_deliveries` registra entregas y evita repetir la misma combinación de evento y dispositivo.
+- Los secretos `FIREBASE_SERVICE_ACCOUNT_JSON` y `ORDER_NOTIFY_WEBHOOK_SECRET` permanecen en Supabase; nunca copiarlos al repositorio ni a Android.
+
+### Permisos backend
+
+Se concedió `SELECT` a `service_role` sobre `public.order_events` y `public.orders`, necesarios para las consultas de `notify-order-status`. RLS continúa habilitado. No se desactivaron políticas ni se concedieron permisos generales a usuarios clientes.
+
+### Prueba real de recepción
+
+El 14 de diciembre de 2026 se recuperaron dos eventos existentes del pedido real N.º 13 mediante invocaciones controladas:
+
+- Evento 19: `pending` → `confirmed`.
+- Evento 20: `confirmed` → `out_for_delivery`.
+
+Ambas solicitudes respondieron HTTP 200, con `sent: 1`, `skipped: 0` y sin fallos. La tabla `order_notification_deliveries` registró ambas entregas como `sent`. El propietario confirmó que recibió las dos notificaciones en su teléfono Android.
+
+**Alcance de la prueba:** se comprobó el recorrido de envío desde Supabase hasta la recepción en Android mediante recuperación manual de eventos existentes. Los primeros intentos automáticos habían fallado por permisos de lectura. Por tanto, todavía no se considera validado el disparo automático del trigger en un cambio futuro legítimo.
+
+### Pendientes
+
+1. Validar el trigger automático cuando ocurra un cambio legítimo de estado; no crear pedidos ficticios ni alterar pedidos reales solo para probar.
+2. Revisar la etiqueta visible para `out_for_delivery`; actualmente puede mostrarse el texto de respaldo en inglés.
+3. Diseñar reintentos seguros para entregas fallidas, conservando la deduplicación.
+4. Mantener secretos fuera del código Android, logs y Git.

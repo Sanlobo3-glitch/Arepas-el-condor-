@@ -106,3 +106,25 @@
 - Revisar diffs y ejecutar `git diff --check`.
 - No afirmar pruebas que no se hayan ejecutado.
 - Mantener el orden de prioridades y actualizar esta hoja al completar cada fase.
+
+## 7. Actualización: notificaciones push FCM — 14 de diciembre de 2026
+
+**Estado: implementación integrada y recepción real comprobada; disparo automático pendiente de validación.**
+
+- Android recibe notificaciones FCM y registra el token del dispositivo en Supabase.
+- `register-device` y `notify-order-status` están desplegadas.
+- Existe un trigger sobre `order_events` que intenta encolar avisos de cambios de estado mediante `pg_net`.
+- Se corrigieron permisos de lectura de `service_role` sobre `public.order_events` y `public.orders`. RLS permaneció habilitado.
+- Se recuperaron manualmente dos eventos existentes del pedido N.º 13: `pending` → `confirmed` y `confirmed` → `out_for_delivery`.
+- Ambas entregas respondieron HTTP 200, quedaron registradas como `sent` y el propietario confirmó la recepción de las dos notificaciones en Android.
+
+**Limitación importante:** la recepción se comprobó mediante recuperación manual de eventos existentes después de fallos iniciales por permisos. No declarar todavía que el trigger automático funciona correctamente de principio a fin.
+
+### Próximas tareas de notificaciones
+
+1. Validar el disparo automático con un cambio legítimo futuro, sin crear pedidos ficticios ni alterar pedidos reales para pruebas.
+2. Corregir la etiqueta de presentación de `out_for_delivery` si aparece en inglés.
+3. Definir reintentos seguros y evitar notificaciones duplicadas.
+4. Vigilar registros `failed` y confirmar el resultado de las entregas.
+
+La Fase F de la hoja de ruta queda parcialmente implementada: el envío push está integrado y recibió confirmación real; la automatización completa y los reintentos siguen pendientes.
