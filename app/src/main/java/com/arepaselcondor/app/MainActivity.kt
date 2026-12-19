@@ -257,6 +257,7 @@ fun CondorHome() {
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
     var showMyOrders by remember { mutableStateOf(false) }
+    var showCustomerProfile by remember { mutableStateOf(false) }
     var selectedProduct by remember { mutableStateOf<CondorProduct?>(null) }
 
     var catalog by remember { mutableStateOf<List<CondorProduct>>(emptyList()) }
@@ -379,6 +380,7 @@ fun CondorHome() {
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeaderPill("👤 Mi perfil") { showCustomerProfile = true }
                     HeaderPill("📦  Mis pedidos") { showMyOrders = true }
                 }
             }
@@ -679,6 +681,10 @@ fun CondorHome() {
                     manualQuantities.clear()
                 }
             )
+        }
+
+        if (showCustomerProfile) {
+            CustomerAvatarDialog(onDismiss = { showCustomerProfile = false })
         }
 
         if (showMyOrders) {
