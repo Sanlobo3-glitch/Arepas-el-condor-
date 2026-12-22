@@ -11,12 +11,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -255,6 +260,7 @@ fun CondorSplash() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CondorHome() {
     val context = LocalContext.current
@@ -352,6 +358,17 @@ fun CondorHome() {
         if (productsById[id]?.saleUnit == "libra") quantity else 0
     }
 
+    val categories = listOf("Todos") + catalog.map { it.category }.distinct()
+    val menuScrollState = rememberScrollState()
+    var menuViewportTopPx by remember { mutableStateOf(0f) }
+    val categoryPositions = remember { mutableStateMapOf<String, Float>() }
+    val menuTopRequester = remember { BringIntoViewRequester() }
+    val categoryRequesters = remember(categories) {
+        categories.filter { it != "Todos" }.associateWith {
+            BringIntoViewRequester()
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -422,12 +439,56 @@ fun CondorHome() {
                 }
             }
 
-            // ---------- Contenido
+            // ---------- Categorías fijas debajo del encabezado
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                categories.forEach { category ->
+                    val selected = selectedCategory == category
+                    Text(
+                        category,
+                        color = if (selected) Color.White else CondorGreen,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) CondorGreen else CondorCream)
+                            .clickable {
+                                selectedCategory = category
+                                scope.launch {
+                                    if (category == "Todos") {
+                                        menuTopRequester.bringIntoView()
+                                    } else {
+                                        val targetY = categoryPositions[category]
+                                        if (targetY != null) {
+                                            val target = (
+                                                menuScrollState.value +
+                                                targetY - menuViewportTopPx
+                                            ).toInt().coerceAtLeast(0)
+                                            menuScrollState.animateScrollTo(target)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 15.dp, vertical = 9.dp)
+                    )
+                }
+            }
+
+            // ---------- Contenido desplazable
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .onGloballyPositioned {
+                        menuViewportTopPx = it.positionInRoot().y
+                    }
+                    .verticalScroll(menuScrollState)
                     .padding(horizontal = 14.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -482,7 +543,8 @@ fun CondorHome() {
                     "Nuestro menú",
                     color = CondorInk,
                     fontSize = 25.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.bringIntoViewRequester(menuTopRequester)
                 )
 
                 Text(
@@ -558,34 +620,8 @@ if (catalog.isEmpty()) {
                         }
                     }
                 }
-                // Categorías horizontales: filtran el catálogo local.
-                val categories = listOf("Todos") + catalog.map { it.category }.distinct()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categories.forEach { category ->
-                        val selected = selectedCategory == category
-                        Text(
-                            category,
-                            color = if (selected) Color.White else CondorGreen,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(if (selected) CondorGreen else Color.White)
-                                .clickable { selectedCategory = category }
-                                .padding(horizontal = 15.dp, vertical = 9.dp)
-                        )
-                    }
-                }
-                val filteredCatalog = if (selectedCategory == "Todos") catalog
-                    else catalog.filter { it.category == selectedCategory }
-
-                // Menú agrupado por categorías (viene de Supabase)
-                filteredCatalog.groupBy { it.category }.forEach { (category, items) ->
+                // Se muestran todas las categorías; los chips desplazan hasta cada sección.
+                catalog.groupBy { it.category }.forEach { (category, items) ->
 
                     Text(
                         category.uppercase(),
@@ -593,7 +629,12 @@ if (catalog.isEmpty()) {
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                        modifier = Modifier
+                            .onGloballyPositioned {
+                                categoryPositions[category] = it.positionInRoot().y
+                            }
+                            .bringIntoViewRequester(categoryRequesters.getValue(category))
+                            .padding(top = 20.dp, bottom = 8.dp)
                     )
 
                     items.chunked(2).forEach { rowItems ->

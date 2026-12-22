@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -25,10 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -50,6 +54,20 @@ fun CustomerOrderDialog(
     var address by remember { mutableStateOf("") }
     var neighborhood by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+
+    var validationAttempted by remember { mutableStateOf(false) }
+
+    val nameFocusRequester = remember { FocusRequester() }
+    val phoneFocusRequester = remember { FocusRequester() }
+    val addressFocusRequester = remember { FocusRequester() }
+    val neighborhoodFocusRequester = remember { FocusRequester() }
+    val notesFocusRequester = remember { FocusRequester() }
+
+    val nameError = validationAttempted && name.isBlank()
+    val phoneError = validationAttempted &&
+        phone.filter { it.isDigit() }.length < 7
+    val addressError = validationAttempted && address.isBlank()
+    val neighborhoodError = validationAttempted && neighborhood.isBlank()
 
     var customerDataLoading by remember { mutableStateOf(false) }
     var customerDataError by remember { mutableStateOf("") }
@@ -87,6 +105,14 @@ fun CustomerOrderDialog(
 
     LaunchedEffect(Unit) {
         recoverCustomerData()
+    }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            success = null
+            error = ""
+            validationAttempted = false
+        }
     }
 
     val result = success
@@ -132,51 +158,104 @@ fun CustomerOrderDialog(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("Nombre completo") },
+                        isError = nameError,
+                        supportingText = {
+                            if (nameError) Text("Escribe tu nombre.")
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { phoneFocusRequester.requestFocus() }
+                        ),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(nameFocusRequester)
                     )
 
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { phone = it },
                         label = { Text("WhatsApp") },
+                        isError = phoneError,
+                        supportingText = {
+                            if (phoneError) Text("Verifica tu número de WhatsApp.")
+                        },
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { addressFocusRequester.requestFocus() }
                         ),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(phoneFocusRequester)
                     )
 
                     OutlinedTextField(
                         value = address,
                         onValueChange = { address = it },
                         label = { Text("Dirección de entrega") },
+                        isError = addressError,
+                        supportingText = {
+                            if (addressError) Text("Escribe la dirección de entrega.")
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { neighborhoodFocusRequester.requestFocus() }
+                        ),
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(addressFocusRequester)
                     )
 
                     OutlinedTextField(
                         value = neighborhood,
                         onValueChange = { neighborhood = it },
                         label = { Text("Barrio") },
+                        isError = neighborhoodError,
+                        supportingText = {
+                            if (neighborhoodError) Text("Escribe el barrio.")
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { notesFocusRequester.requestFocus() }
+                        ),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(neighborhoodFocusRequester)
                     )
 
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text("Notas adicionales (opcional)") },
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { }
+                        ),
                         minLines = 2,
                         maxLines = 3,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(notesFocusRequester)
                     )
                 }
-
                 if (error.isNotBlank()) {
                     CondorBanner(error, CondorRed)
                 }
@@ -233,18 +312,27 @@ fun CustomerOrderDialog(
                     onClick = {
                         error = ""
 
+                        validationAttempted = true
                         when {
-                            name.isBlank() ->
+                            name.isBlank() -> {
                                 error = "Escribe tu nombre."
+                                nameFocusRequester.requestFocus()
+                            }
 
-                            phone.filter { it.isDigit() }.length < 7 ->
+                            phone.filter { it.isDigit() }.length < 7 -> {
                                 error = "Verifica tu número de WhatsApp."
+                                phoneFocusRequester.requestFocus()
+                            }
 
-                            address.isBlank() ->
+                            address.isBlank() -> {
                                 error = "Escribe la dirección de entrega."
+                                addressFocusRequester.requestFocus()
+                            }
 
-                            neighborhood.isBlank() ->
+                            neighborhood.isBlank() -> {
                                 error = "Escribe el barrio."
+                                neighborhoodFocusRequester.requestFocus()
+                            }
 
                             cart.isEmpty() ->
                                 error = "El carrito está vacío."
