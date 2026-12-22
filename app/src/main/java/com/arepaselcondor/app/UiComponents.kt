@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +27,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 // ------------------------------------------------------------------ Paleta
 val CondorGreen = Color(0xFF39833C)
@@ -99,6 +107,56 @@ fun CondorButton(
 }
 
 @Composable
+fun CondorOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = CondorOrange,
+    height: Dp = 46.dp
+) {
+    val shape = RoundedCornerShape(50)
+    val tint = if (enabled) color else Color(0xFF9CA3AF)
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(shape)
+            .background(Color.White)
+            .border(2.dp, tint, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            color = tint,
+            fontWeight = FontWeight.Black,
+            fontSize = 15.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun CondorSkeleton(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "skeletonAlpha"
+    )
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFE5DCCB).copy(alpha = alpha))
+    )
+}
+
+fun formatCop(value: Long): String =
+    "$ " + String.format(Locale.US, "%,d", value).replace(',', '.')
+
+@Composable
 fun CondorChip(
     text: String,
     selected: Boolean,
@@ -107,7 +165,9 @@ fun CondorChip(
 ) {
     val shape = RoundedCornerShape(50)
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(shape)
             .background(if (selected) color else Color.White)
             .border(1.dp, if (selected) color else Color(0xFFE5DCCB), shape)

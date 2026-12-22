@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +58,7 @@ fun CustomerOrderDialog(
 
     var validationAttempted by remember { mutableStateOf(false) }
 
+    val focusManager = LocalFocusManager.current
     val nameFocusRequester = remember { FocusRequester() }
     val phoneFocusRequester = remember { FocusRequester() }
     val addressFocusRequester = remember { FocusRequester() }
@@ -246,7 +248,7 @@ fun CustomerOrderDialog(
                             imeAction = ImeAction.Done
                         ),
                         keyboardActions = KeyboardActions(
-                            onDone = { }
+                            onDone = { focusManager.clearFocus() }
                         ),
                         minLines = 2,
                         maxLines = 3,
@@ -315,22 +317,18 @@ fun CustomerOrderDialog(
                         validationAttempted = true
                         when {
                             name.isBlank() -> {
-                                error = "Escribe tu nombre."
                                 nameFocusRequester.requestFocus()
                             }
 
                             phone.filter { it.isDigit() }.length < 7 -> {
-                                error = "Verifica tu número de WhatsApp."
                                 phoneFocusRequester.requestFocus()
                             }
 
                             address.isBlank() -> {
-                                error = "Escribe la dirección de entrega."
                                 addressFocusRequester.requestFocus()
                             }
 
                             neighborhood.isBlank() -> {
-                                error = "Escribe el barrio."
                                 neighborhoodFocusRequester.requestFocus()
                             }
 
@@ -370,12 +368,10 @@ fun CustomerOrderDialog(
                         }
                     }
                 )
-                CondorButton(
+                CondorOutlinedButton(
                     text = "Cancelar",
                     enabled = !loading,
                     onClick = onDismiss,
-                    colors = listOf(CondorOrange, CondorOrangeLight),
-                    height = 46.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

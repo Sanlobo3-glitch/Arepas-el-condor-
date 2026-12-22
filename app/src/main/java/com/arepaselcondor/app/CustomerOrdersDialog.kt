@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -31,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -125,10 +128,9 @@ fun CustomerOrdersDialog(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (loading) {
-                CondorCard {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text("Cargando tus pedidos...")
+            if (loading && orders.isEmpty()) {
+                repeat(3) {
+                    CondorSkeleton(Modifier.fillMaxWidth().height(110.dp))
                 }
             }
 
@@ -145,6 +147,12 @@ fun CustomerOrdersDialog(
                     Text(
                         "Todavía no tienes pedidos registrados.",
                         fontWeight = FontWeight.Bold
+                    )
+                    CondorButton(
+                        text = "Ver el menú",
+                        onClick = onDismiss,
+                        height = 48.dp,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -182,6 +190,8 @@ fun CustomerOrdersDialog(
                                 CondorTag(businessOrderStatus(order.status), statusColor)
                             }
 
+                            OrderProgress(order.status, statusColor)
+
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 CondorIcon(
                                     CondorIconType.Clock,
@@ -206,7 +216,7 @@ fun CustomerOrdersDialog(
                                 fontSize = 14.sp,
                                 modifier = Modifier
                                     .clickable { expandOrder(order.id) }
-                                    .padding(vertical = 4.dp)
+                                    .padding(vertical = 14.dp)
                             )
 
                             if (expandedOrderId == order.id) {
@@ -318,8 +328,48 @@ private fun businessOrderStatus(status: String): String =
         else -> status.replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
-private fun formatOrderCop(value: Long): String =
-    "$ " + String.format(Locale.US, "%,d", value).replace(',', '.')
+private fun formatOrderCop(value: Long): String = formatCop(value)
+
+private val ORDER_STEPS = listOf(
+    listOf("pending"),
+    listOf("confirmed"),
+    listOf("preparing", "in_preparation"),
+    listOf("ready", "ready_for_delivery"),
+    listOf("out_for_delivery", "on_the_way", "in_transit"),
+    listOf("delivered")
+)
+
+@Composable
+private fun OrderProgress(status: String, color: Color) {
+    val key = status.lowercase(Locale.ROOT)
+    val current = ORDER_STEPS.indexOfFirst { key in it }
+    if (current < 0) return // cancelado u otro estado: sin línea de pasos
+
+    val pending = Color(0xFFE5E7EB)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ORDER_STEPS.indices.forEach { index ->
+            Box(
+                modifier = Modifier
+                    .size(if (index == current) 14.dp else 10.dp)
+                    .clip(CircleShape)
+                    .background(if (index <= current) color else pending)
+            )
+            if (index < ORDER_STEPS.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(3.dp)
+                        .background(if (index < current) color else pending)
+                )
+            }
+        }
+    }
+}
 
 private fun formatOrderDate(value: String): String =
     try {

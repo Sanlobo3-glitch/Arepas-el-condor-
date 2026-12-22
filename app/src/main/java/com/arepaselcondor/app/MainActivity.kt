@@ -80,9 +80,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private fun formatCOP(value: Int): String {
-    return "$ " + String.format(Locale.US, "%,d", value).replace(',', '.')
-}
+private fun formatCOP(value: Int): String = formatCop(value.toLong())
 
 private const val MAX_PRODUCT_QUANTITY = 1000
 
@@ -440,7 +438,7 @@ fun CondorHome() {
             }
 
             // ---------- Categorías fijas debajo del encabezado
-            Row(
+            if (categories.size > 2) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White)
@@ -475,7 +473,7 @@ fun CondorHome() {
                                     }
                                 }
                             }
-                            .padding(horizontal = 15.dp, vertical = 9.dp)
+                            .padding(horizontal = 15.dp, vertical = 12.dp)
                     )
                 }
             }
@@ -585,18 +583,13 @@ if (catalog.isEmpty()) {
 
                     when {
                         catalogLoading -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    color = CondorGreen,
-                                    strokeWidth = 3.dp
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text("Cargando el menú...", fontWeight = FontWeight.Bold)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                repeat(3) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        CondorSkeleton(Modifier.weight(1f).height(190.dp))
+                                        CondorSkeleton(Modifier.weight(1f).height(190.dp))
+                                    }
+                                }
                             }
                         }
 
@@ -1120,7 +1113,7 @@ private fun ProductCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFFE8F3E8))
                                 .clickable { onQuick(-1) },
@@ -1131,7 +1124,7 @@ private fun ProductCard(
                         Text("$quantity", fontWeight = FontWeight.Black, color = CondorInk)
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFFE8F3E8))
                                 .clickable(enabled = quantity < MAX_PRODUCT_QUANTITY) { onQuick(1) },
@@ -1162,7 +1155,7 @@ private fun ProductCard(
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xFFE8F3E8))
                             .clickable(enabled = quantity < MAX_PRODUCT_QUANTITY) { onQuick(step) }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -1332,11 +1325,9 @@ private fun OrderSummaryScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            CondorButton(
+            CondorOutlinedButton(
                 text = "Seguir comprando",
                 onClick = onClose,
-                colors = listOf(CondorOrange, CondorOrangeLight),
-                height = 46.dp,
                 modifier = Modifier.fillMaxWidth()
             )
         }
