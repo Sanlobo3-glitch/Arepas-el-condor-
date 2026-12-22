@@ -14,3 +14,8 @@ google-services.json
 /respaldos_catalogo/
 /respaldos_identidad_condor/
 *.bak*
+
+respaldos_recuperacion/
+diagnostico/
+*.respaldo_*
+*.apk

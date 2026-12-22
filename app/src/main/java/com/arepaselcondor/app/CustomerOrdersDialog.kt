@@ -110,9 +110,10 @@ fun CustomerOrdersDialog(
 
     OverlayScreen(onBack = onDismiss) {
         OverlayHeader(
-            title = "📦 Mis pedidos",
+            title = "Mis pedidos",
             subtitle = "Tus últimos 50 pedidos y su estado",
-            actionText = "✕  Cerrar",
+            actionText = "Cerrar",
+            titleIcon = CondorIconType.Package,
             onAction = onDismiss
         )
 
@@ -180,11 +181,19 @@ fun CustomerOrdersDialog(
                                 CondorTag(businessOrderStatus(order.status), statusColor)
                             }
 
-                            Text(
-                                "🕒 ${formatOrderDate(order.createdAt)}",
-                                fontSize = 13.sp,
-                                color = CondorInk.copy(alpha = 0.7f)
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CondorIcon(
+                                    CondorIconType.Clock,
+                                    CondorInk.copy(alpha = 0.7f),
+                                    16.dp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    formatOrderDate(order.createdAt),
+                                    fontSize = 13.sp,
+                                    color = CondorInk.copy(alpha = 0.7f)
+                                )
+                            }
 
                             Text(
                                 if (expandedOrderId == order.id)
@@ -270,10 +279,11 @@ fun CustomerOrdersDialog(
 
         OverlayBottomBar {
             CondorButton(
-                text = if (loading) "Actualizando..." else "↻  Actualizar",
+                text = if (loading) "Actualizando..." else "Actualizar",
                 onClick = { loadOrders() },
                 enabled = !loading,
                 loading = loading,
+                leadingIcon = CondorIconType.Refresh,
                 colors = listOf(CondorOrange, CondorOrangeLight),
                 modifier = Modifier.fillMaxWidth()
             )

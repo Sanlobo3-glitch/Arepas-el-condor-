@@ -59,6 +59,7 @@ fun CondorButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    leadingIcon: CondorIconType? = null,
     colors: List<Color> = listOf(CondorGreen, CondorGreenDark),
     height: Dp = 54.dp
 ) {
@@ -81,6 +82,9 @@ fun CondorButton(
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+            } else if (leadingIcon != null) {
+                CondorIcon(leadingIcon, Color.White, 18.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
             Text(
@@ -147,13 +151,16 @@ fun CondorBanner(text: String, color: Color) {
 
 @Composable
 fun HeaderPill(text: String, onClick: () -> Unit) {
-    Box(
+    Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.18f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        CondorIcon(CondorIconType.Close, Color.White, 16.dp)
+        Spacer(Modifier.width(6.dp))
         Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
     }
 }
@@ -222,7 +229,8 @@ fun OverlayHeader(
     title: String,
     subtitle: String,
     actionText: String?,
-    onAction: () -> Unit
+    onAction: () -> Unit,
+    titleIcon: CondorIconType? = null
 ) {
     Column(
         modifier = Modifier
@@ -234,6 +242,10 @@ fun OverlayHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (titleIcon != null) {
+                CondorIcon(titleIcon, Color.White, 28.dp)
+                Spacer(Modifier.width(10.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,

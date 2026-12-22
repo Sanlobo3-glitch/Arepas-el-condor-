@@ -18,7 +18,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -332,106 +337,145 @@ fun CustomerAvatarDialog(onDismiss: () -> Unit) {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = {
+    OverlayScreen(
+        onBack = {
             if (!working) onDismiss()
-        },
-        title = {
-            Text("Mi foto de perfil")
-        },
-        text = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        }
+    ) {
+        OverlayHeader(
+            title = "Mi foto de perfil",
+            subtitle = "Personaliza tu cuenta en Arepas El Cóndor",
+            actionText = "Cerrar",
+            onAction = {
+                if (!working) onDismiss()
+            }
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 3.dp
+                )
             ) {
-                Box(
+                Column(
                     modifier = Modifier
-                        .size(132.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    if (avatarUrl != null) {
-                        AsyncImage(
-                            model = avatarUrl,
-                            contentDescription = "Mi foto de perfil",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(132.dp)
-                                .clip(CircleShape)
+                    Text(
+                        "Tu imagen de perfil",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CondorInk
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (avatarUrl != null) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = "Mi foto de perfil",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(160.dp)
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            CondorIcon(CondorIconType.User, CondorGreen, 58.dp, description = "Sin foto de perfil")
+                        }
+                    }
+
+                    Text(
+                        "Tu foto aparecerá en la información de tu pedido y ayudará a identificar tu perfil.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CondorInk
+                    )
+
+                    if (loading || working) {
+                        CircularProgressIndicator(
+                            color = CondorGreen
                         )
-                    } else {
-                        Text("👤", fontSize = 58.sp)
+                        Text(
+                            if (loading) "Cargando tu perfil..."
+                            else "Guardando los cambios...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CondorGreenDark
+                        )
+                    }
+
+                    if (error.isNotBlank()) {
+                        Text(
+                            error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
-
-                Text(
-                    "Tu foto aparecerá en la notificación de tu pedido.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                if (loading || working) {
-                    CircularProgressIndicator()
-                }
-
-                if (error.isNotBlank()) {
-                    Text(
-                        error,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !working && !loading,
+        }
+
+        OverlayBottomBar {
+            CondorButton(
+                text = "Elegir foto",
                 onClick = {
                     photoPicker.launch(
                         PickVisualMediaRequest(
                             ActivityResultContracts.PickVisualMedia.ImageOnly
                         )
                     )
-                }
-            ) {
-                Text("Elegir foto")
-            }
-        },
-        dismissButton = {
-            Row {
-                if (avatarUrl != null) {
-                    TextButton(
-                        enabled = !working,
-                        onClick = {
-                            scope.launch {
-                                working = true
-                                error = ""
-                                try {
-                                    val activeSession = session
-                                        ?: SupabaseSession.getOrCreate(context)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !working && !loading,
+                loading = working
+            )
 
-                                    CustomerAvatarStorage.delete(activeSession)
-                                    avatarUrl = null
-                                } catch (e: Exception) {
-                                    error = e.message
-                                        ?: "No se pudo quitar la foto."
-                                } finally {
-                                    working = false
-                                }
+            if (avatarUrl != null) {
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !working,
+                    onClick = {
+                        scope.launch {
+                            working = true
+                            error = ""
+                            try {
+                                val activeSession = session
+                                    ?: SupabaseSession.getOrCreate(context)
+
+                                CustomerAvatarStorage.delete(activeSession)
+                                avatarUrl = null
+                            } catch (e: Exception) {
+                                error = e.message
+                                    ?: "No se pudo quitar la foto."
+                            } finally {
+                                working = false
                             }
                         }
-                    ) {
-                        Text("Quitar")
                     }
-                }
-
-                TextButton(
-                    enabled = !working,
-                    onClick = onDismiss
                 ) {
-                    Text("Cerrar")
+                    Text(
+                        "Quitar foto",
+                        color = CondorRed
+                    )
                 }
             }
         }
-    )
+    }
 }

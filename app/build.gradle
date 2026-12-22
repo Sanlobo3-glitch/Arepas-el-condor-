@@ -4,6 +4,12 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+def arepasReleaseStoreFile = project.findProperty('AREPAS_RELEASE_STORE_FILE')
+def arepasReleaseStorePassword = project.findProperty('AREPAS_RELEASE_STORE_PASSWORD')
+def arepasReleaseKeyAlias = project.findProperty('AREPAS_RELEASE_KEY_ALIAS')
+def arepasReleaseKeyPassword = project.findProperty('AREPAS_RELEASE_KEY_PASSWORD')
+
+
 android {
     namespace 'com.arepaselcondor.app'
     compileSdk 34
@@ -12,8 +18,17 @@ android {
         applicationId 'com.arepaselcondor.app'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "1.1.0"
+        versionCode 6
+        versionName "1.2.3"
+    }
+
+    signingConfigs {
+        release {
+            storeFile arepasReleaseStoreFile ? file(arepasReleaseStoreFile) : null
+            storePassword arepasReleaseStorePassword
+            keyAlias arepasReleaseKeyAlias
+            keyPassword arepasReleaseKeyPassword
+        }
     }
 
     compileOptions {
@@ -31,6 +46,13 @@ android {
 
     composeOptions {
         kotlinCompilerExtensionVersion '1.5.3'
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
 }
 

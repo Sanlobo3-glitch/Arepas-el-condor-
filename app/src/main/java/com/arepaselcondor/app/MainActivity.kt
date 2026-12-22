@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,6 +82,11 @@ private fun formatCOP(value: Int): String {
 private const val MAX_PRODUCT_QUANTITY = 1000
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        AppUpdateManager.cleanupInstalledUpdate(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -251,13 +260,42 @@ fun CondorHome() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // El carrito guarda cantidades por id de producto (viene de Supabase)
-    val cart = remember { mutableStateMapOf<String, Int>() }
+    // El carrito se recupera del almacenamiento local del dispositivo.
+    val cart = remember {
+        mutableStateMapOf<String, Int>().apply {
+            putAll(CartStorage.load(context))
+        }
+    }
     val manualQuantities = remember { mutableStateMapOf<String, String>() }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    fun removeFromCart(productId: String) {
+        val previousQuantity = cart[productId] ?: return
+        cart.remove(productId)
+
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = "Producto eliminado",
+                actionLabel = "Deshacer",
+                withDismissAction = true
+            )
+
+            if (result == SnackbarResult.ActionPerformed && productId !in cart) {
+                cart[productId] = previousQuantity
+            }
+        }
+    }
+
+    // Guarda automáticamente cada cambio del carrito.
+    LaunchedEffect(cart.toMap()) {
+        CartStorage.save(context, cart.toMap())
+    }
     var showOrder by remember { mutableStateOf(false) }
     var showCustomerForm by remember { mutableStateOf(false) }
     var showMyOrders by remember { mutableStateOf(false) }
     var showCustomerProfile by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("Todos") }
     var selectedProduct by remember { mutableStateOf<CondorProduct?>(null) }
 
     var catalog by remember { mutableStateOf<List<CondorProduct>>(emptyList()) }
@@ -370,18 +408,17 @@ fun CondorHome() {
                             .background(Color.White)
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
-                        Text(
-                            "🛒  $cartCount",
-                            color = CondorGreen,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 15.sp
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CondorIcon(CondorIconType.Cart, CondorGreen, 20.dp)
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                "$cartCount",
+                                color = CondorGreen,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 15.sp
+                            )
+                        }
                     }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeaderPill("👤 Mi perfil") { showCustomerProfile = true }
-                    HeaderPill("📦  Mis pedidos") { showMyOrders = true }
                 }
             }
 
@@ -435,6 +472,10 @@ fun CondorHome() {
                     }
                 }
 
+                Spacer(modifier = Modifier.height(18.dp))
+
+                AppUpdateCard()
+
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
@@ -451,16 +492,33 @@ fun CondorHome() {
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
-
-                CondorButton(
-                    text = if (catalogLoading) "Actualizando catálogo..." else "↻  Actualizar catálogo",
-                    onClick = { reloadCatalog() },
-                    enabled = !catalogLoading,
-                    height = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (catalog.isEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (catalogLoading) "Actualizando menú..." else "Menú actualizado",
+                        color = CondorInk.copy(alpha = 0.6f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable(enabled = !catalogLoading) { reloadCatalog() }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CondorIcon(CondorIconType.Refresh, CondorGreen, 16.dp)
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            "Actualizar",
+                            color = CondorGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+if (catalog.isEmpty()) {
                     Spacer(modifier = Modifier.height(24.dp))
 
                     when {
@@ -500,9 +558,34 @@ fun CondorHome() {
                         }
                     }
                 }
+                // Categorías horizontales: filtran el catálogo local.
+                val categories = listOf("Todos") + catalog.map { it.category }.distinct()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categories.forEach { category ->
+                        val selected = selectedCategory == category
+                        Text(
+                            category,
+                            color = if (selected) Color.White else CondorGreen,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (selected) CondorGreen else Color.White)
+                                .clickable { selectedCategory = category }
+                                .padding(horizontal = 15.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+                val filteredCatalog = if (selectedCategory == "Todos") catalog
+                    else catalog.filter { it.category == selectedCategory }
 
                 // Menú agrupado por categorías (viene de Supabase)
-                catalog.groupBy { it.category }.forEach { (category, items) ->
+                filteredCatalog.groupBy { it.category }.forEach { (category, items) ->
 
                     Text(
                         category.uppercase(),
@@ -548,7 +631,8 @@ fun CondorHome() {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // ---------- Barra fija de compra
+            // ---------- Barra fija de compra: solo aparece con productos.
+            if (cartCount > 0) {
             Surface(
                 color = Color.White,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -558,7 +642,8 @@ fun CondorHome() {
                 Column(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(14.dp)
+                        .padding(horizontal = 14.dp)
+                        .padding(top = 14.dp, bottom = 4.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -604,6 +689,63 @@ fun CondorHome() {
                     )
                 }
             }
+            }
+
+            // ---------- Navegación inferior
+            Surface(
+                color = Color.White,
+                shadowElevation = 8.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            showMyOrders = false
+                            showCustomerProfile = false
+                            showOrder = false
+                            showCustomerForm = false
+                            selectedProduct = null
+                        }.padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        CondorIcon(CondorIconType.Home, CondorGreen, 23.dp)
+                        Text("Inicio", color = CondorGreen, fontWeight = FontWeight.Bold)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            showOrder = false
+                            showCustomerForm = false
+                            selectedProduct = null
+                            showCustomerProfile = false
+                            showMyOrders = true
+                        }.padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        CondorIcon(CondorIconType.Package, CondorInk, 23.dp)
+                        Text("Mis pedidos", color = CondorInk, fontWeight = FontWeight.Bold)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            showOrder = false
+                            showCustomerForm = false
+                            selectedProduct = null
+                            showMyOrders = false
+                            showCustomerProfile = true
+                        }.padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        CondorIcon(CondorIconType.User, CondorInk, 23.dp)
+                        Text("Mi perfil", color = CondorInk, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
 
         // ---------- Detalle individual del producto
@@ -615,7 +757,7 @@ fun CondorHome() {
                 OverlayHeader(
                     title = product.name,
                     subtitle = product.presentation,
-                    actionText = "✕  Cerrar",
+                    actionText = "Cerrar",
                     onAction = { selectedProduct = null }
                 )
 
@@ -640,7 +782,12 @@ fun CondorHome() {
                         },
                         onQuick = { step ->
                             val current = cart[productId] ?: 0
-                            cart[productId] = (current + step).coerceAtMost(MAX_PRODUCT_QUANTITY)
+                            val updated = (current + step).coerceIn(0, MAX_PRODUCT_QUANTITY)
+                            if (updated == 0) {
+                                removeFromCart(productId)
+                            } else {
+                                cart[productId] = updated
+                            }
                         },
                         onAddManual = { amount ->
                             val current = cart[productId] ?: 0
@@ -649,7 +796,7 @@ fun CondorHome() {
                                 manualQuantities[productId] = ""
                             }
                         },
-                        onRemove = { cart.remove(productId) }
+                        onRemove = { removeFromCart(productId) }
                     )
                 }
             }
@@ -667,21 +814,37 @@ fun CondorHome() {
                 onContinue = {
                     showOrder = false
                     showCustomerForm = true
+                },
+                onQuantityChange = { productId, quantity ->
+                    if (quantity <= 0) {
+                        removeFromCart(productId)
+                    } else {
+                        cart[productId] = quantity.coerceAtMost(MAX_PRODUCT_QUANTITY)
+                    }
+                },
+                onRemove = { productId ->
+                    removeFromCart(productId)
                 }
             )
         }
 
         // Formulario y creación segura del pedido en Supabase
-        if (showCustomerForm) {
-            CustomerOrderDialog(
-                cart = cart.toMap(),
-                onDismiss = { showCustomerForm = false },
-                onOrderCreated = {
-                    cart.clear()
-                    manualQuantities.clear()
-                }
-            )
-        }
+        CustomerOrderDialog(
+            cart = cart.toMap(),
+            visible = showCustomerForm,
+            onDismiss = {
+                showCustomerForm = false
+                showOrder = true
+            },
+            onFinish = {
+                showCustomerForm = false
+                showOrder = false
+            },
+            onOrderCreated = {
+                cart.clear()
+                manualQuantities.clear()
+            }
+        )
 
         if (showCustomerProfile) {
             CustomerAvatarDialog(onDismiss = { showCustomerProfile = false })
@@ -692,6 +855,13 @@ fun CondorHome() {
                 onDismiss = { showMyOrders = false }
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        )
     }
 }
 
@@ -891,6 +1061,32 @@ private fun ProductCard(
                             fontSize = 18.sp
                         )
                     }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE8F3E8))
+                                .clickable { onQuick(-1) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", color = CondorGreen, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        }
+                        Text("$quantity", fontWeight = FontWeight.Black, color = CondorInk)
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE8F3E8))
+                                .clickable(enabled = quantity < MAX_PRODUCT_QUANTITY) { onQuick(1) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", color = CondorGreen, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
                     CondorChip("Quitar", false, onRemove, CondorRed)
                 }
             }
@@ -965,13 +1161,15 @@ private fun OrderSummaryScreen(
     totalLibras: Int,
     total: Int,
     onClose: () -> Unit,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    onQuantityChange: (String, Int) -> Unit,
+    onRemove: (String) -> Unit
 ) {
     OverlayScreen(onBack = onClose) {
         OverlayHeader(
             title = "Tu pedido",
             subtitle = "Revisa antes de continuar",
-            actionText = "✕  Cerrar",
+            actionText = "Cerrar",
             onAction = onClose
         )
 
@@ -984,30 +1182,63 @@ private fun OrderSummaryScreen(
         ) {
             CondorCard("Productos") {
                 val order = products.keys.toList()
+
                 cart.entries.sortedBy { order.indexOf(it.key) }.forEach { (productId, quantity) ->
                     val product = products[productId] ?: return@forEach
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "$quantity ×",
-                            color = CondorGreen,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.width(54.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(product.name, fontWeight = FontWeight.Bold)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(product.name, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (product.arepasPerSale > 0)
+                                        "${quantity * product.arepasPerSale} arepas · ${product.saleUnit}(s)"
+                                    else
+                                        "$quantity ${product.saleUnit}(s)",
+                                    color = CondorInk.copy(alpha = 0.6f),
+                                    fontSize = 12.sp
+                                )
+                            }
+
                             Text(
-                                if (product.arepasPerSale > 0)
-                                    "${quantity * product.arepasPerSale} arepas · ${product.saleUnit}(s)"
-                                else
-                                    "$quantity ${product.saleUnit}(s)",
-                                color = CondorInk.copy(alpha = 0.6f),
-                                fontSize = 12.sp
+                                formatCOP(product.price * quantity),
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        Text(
-                            formatCOP(product.price * quantity),
-                            fontWeight = FontWeight.Bold
-                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CondorChip(
+                                "−",
+                                false,
+                                { onQuantityChange(productId, quantity - 1) },
+                                CondorGreen
+                            )
+
+                            Text(
+                                "$quantity",
+                                color = CondorGreen,
+                                fontWeight = FontWeight.Black
+                            )
+
+                            CondorChip(
+                                "+",
+                                false,
+                                { onQuantityChange(productId, quantity + 1) },
+                                CondorGreen
+                            )
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            CondorChip(
+                                "Quitar",
+                                false,
+                                { onRemove(productId) },
+                                CondorRed
+                            )
+                        }
                     }
                 }
 
@@ -1017,6 +1248,7 @@ private fun OrderSummaryScreen(
                     Text("Total de arepas", modifier = Modifier.weight(1f))
                     Text("$totalArepas", fontWeight = FontWeight.Bold)
                 }
+
                 Row {
                     Text("Total de libras", modifier = Modifier.weight(1f))
                     Text("$totalLibras", fontWeight = FontWeight.Bold)
@@ -1046,6 +1278,7 @@ private fun OrderSummaryScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth()
             )
+
             CondorButton(
                 text = "Seguir comprando",
                 onClick = onClose,

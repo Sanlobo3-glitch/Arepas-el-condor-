@@ -37,7 +37,9 @@ import java.util.Locale
 @Composable
 fun CustomerOrderDialog(
     cart: Map<String, Int>,
+    visible: Boolean = true,
     onDismiss: () -> Unit,
+    onFinish: () -> Unit,
     onOrderCreated: () -> Unit
 ) {
     val context = LocalContext.current
@@ -89,12 +91,14 @@ fun CustomerOrderDialog(
 
     val result = success
 
-    OverlayScreen(onBack = { if (!loading) onDismiss() }) {
+    if (visible) {
+
+        OverlayScreen(onBack = { if (!loading) onDismiss() }) {
         OverlayHeader(
             title = if (result == null) "Datos para tu entrega" else "¡Pedido recibido!",
             subtitle = if (result == null) "Completa tus datos para registrar el pedido"
             else "Gracias por tu compra",
-            actionText = if (result == null) "✕  Cancelar" else null,
+            actionText = if (result == null) "Cancelar" else null,
             onAction = { if (!loading) onDismiss() }
         )
 
@@ -178,7 +182,7 @@ fun CustomerOrderDialog(
                 }
             } else {
                 CondorCard("Tu pedido") {
-                    Text("✅", fontSize = 56.sp)
+                    CondorIcon(CondorIconType.Check, CondorGreen, 56.dp, description = "Pedido registrado")
                     Text(
                         "Tu pedido fue registrado correctamente.",
                         fontWeight = FontWeight.Black,
@@ -217,7 +221,7 @@ fun CustomerOrderDialog(
             if (result != null) {
                 CondorButton(
                     text = "Finalizar",
-                    onClick = onDismiss,
+                    onClick = onFinish,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
@@ -288,5 +292,6 @@ fun CustomerOrderDialog(
                 )
             }
         }
+    }
     }
 }
