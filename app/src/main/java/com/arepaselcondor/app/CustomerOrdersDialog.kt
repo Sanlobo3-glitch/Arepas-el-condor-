@@ -44,7 +44,8 @@ import java.util.Locale
 
 @Composable
 fun CustomerOrdersDialog(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    bottomNavigation: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -288,6 +289,8 @@ fun CustomerOrdersDialog(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+
+        bottomNavigation()
     }
 }
 

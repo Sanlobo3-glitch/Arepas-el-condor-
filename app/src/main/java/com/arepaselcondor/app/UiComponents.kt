@@ -282,3 +282,84 @@ fun OverlayBottomBar(content: @Composable ColumnScope.() -> Unit) {
         )
     }
 }
+
+
+@Composable
+fun CondorBottomNavigation(
+    selectedTab: String,
+    onHome: () -> Unit,
+    onOrders: () -> Unit,
+    onProfile: () -> Unit
+) {
+    Surface(
+        color = Color.White,
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val activeColor = CondorGreen
+            val inactiveColor = CondorInk
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable(onClick = onHome)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                CondorIcon(
+                    CondorIconType.Home,
+                    if (selectedTab == "inicio") activeColor else inactiveColor,
+                    23.dp
+                )
+                Text(
+                    "Inicio",
+                    color = if (selectedTab == "inicio") activeColor else inactiveColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable(onClick = onOrders)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                CondorIcon(
+                    CondorIconType.Package,
+                    if (selectedTab == "pedidos") activeColor else inactiveColor,
+                    23.dp
+                )
+                Text(
+                    "Mis pedidos",
+                    color = if (selectedTab == "pedidos") activeColor else inactiveColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable(onClick = onProfile)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                CondorIcon(
+                    CondorIconType.User,
+                    if (selectedTab == "perfil") activeColor else inactiveColor,
+                    23.dp
+                )
+                Text(
+                    "Mi perfil",
+                    color = if (selectedTab == "perfil") activeColor else inactiveColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}

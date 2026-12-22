@@ -285,7 +285,10 @@ object CustomerAvatarStorage {
 }
 
 @Composable
-fun CustomerAvatarDialog(onDismiss: () -> Unit) {
+fun CustomerAvatarDialog(
+    onDismiss: () -> Unit,
+    bottomNavigation: @Composable () -> Unit
+) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -477,5 +480,7 @@ fun CustomerAvatarDialog(onDismiss: () -> Unit) {
                 }
             }
         }
+
+        bottomNavigation()
     }
 }

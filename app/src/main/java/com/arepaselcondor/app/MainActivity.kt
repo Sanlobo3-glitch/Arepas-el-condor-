@@ -692,60 +692,30 @@ if (catalog.isEmpty()) {
             }
 
             // ---------- Navegación inferior
-            Surface(
-                color = Color.White,
-                shadowElevation = 8.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            showMyOrders = false
-                            showCustomerProfile = false
-                            showOrder = false
-                            showCustomerForm = false
-                            selectedProduct = null
-                        }.padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        CondorIcon(CondorIconType.Home, CondorGreen, 23.dp)
-                        Text("Inicio", color = CondorGreen, fontWeight = FontWeight.Bold)
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            showOrder = false
-                            showCustomerForm = false
-                            selectedProduct = null
-                            showCustomerProfile = false
-                            showMyOrders = true
-                        }.padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        CondorIcon(CondorIconType.Package, CondorInk, 23.dp)
-                        Text("Mis pedidos", color = CondorInk, fontWeight = FontWeight.Bold)
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            showOrder = false
-                            showCustomerForm = false
-                            selectedProduct = null
-                            showMyOrders = false
-                            showCustomerProfile = true
-                        }.padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        CondorIcon(CondorIconType.User, CondorInk, 23.dp)
-                        Text("Mi perfil", color = CondorInk, fontWeight = FontWeight.Bold)
-                    }
+            CondorBottomNavigation(
+                selectedTab = "inicio",
+                onHome = {
+                    showMyOrders = false
+                    showCustomerProfile = false
+                    showOrder = false
+                    showCustomerForm = false
+                    selectedProduct = null
+                },
+                onOrders = {
+                    showOrder = false
+                    showCustomerForm = false
+                    selectedProduct = null
+                    showCustomerProfile = false
+                    showMyOrders = true
+                },
+                onProfile = {
+                    showOrder = false
+                    showCustomerForm = false
+                    selectedProduct = null
+                    showMyOrders = false
+                    showCustomerProfile = true
                 }
-            }
+            )
         }
 
         // ---------- Detalle individual del producto
@@ -847,12 +817,54 @@ if (catalog.isEmpty()) {
         )
 
         if (showCustomerProfile) {
-            CustomerAvatarDialog(onDismiss = { showCustomerProfile = false })
+            CustomerAvatarDialog(
+                onDismiss = { showCustomerProfile = false },
+                bottomNavigation = {
+                    CondorBottomNavigation(
+                        selectedTab = "perfil",
+                        onHome = {
+                            showOrder = false
+                            showCustomerForm = false
+                            selectedProduct = null
+                            showCustomerProfile = false
+                            showMyOrders = false
+                        },
+                        onOrders = {
+                            showCustomerProfile = false
+                            showMyOrders = true
+                        },
+                        onProfile = {
+                            showCustomerProfile = true
+                            showMyOrders = false
+                        }
+                    )
+                }
+            )
         }
 
         if (showMyOrders) {
             CustomerOrdersDialog(
-                onDismiss = { showMyOrders = false }
+                onDismiss = { showMyOrders = false },
+                bottomNavigation = {
+                    CondorBottomNavigation(
+                        selectedTab = "pedidos",
+                        onHome = {
+                            showOrder = false
+                            showCustomerForm = false
+                            selectedProduct = null
+                            showCustomerProfile = false
+                            showMyOrders = false
+                        },
+                        onOrders = {
+                            showMyOrders = true
+                            showCustomerProfile = false
+                        },
+                        onProfile = {
+                            showMyOrders = false
+                            showCustomerProfile = true
+                        }
+                    )
+                }
             )
         }
 
