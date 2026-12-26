@@ -19,6 +19,7 @@ Después, comprobar el estado real del repositorio, la rama y los archivos fuent
 - Rama principal: `main`
 - Backend: Supabase, proyecto `bznceibkjlkwuhwedckm`
 - Tecnologías: Kotlin, Jetpack Compose y Supabase REST/RPC.
+- Versión publicada en el código: **1.2.4** (versionCode 7). Confirmar siempre en `app/build.gradle`.
 - Entorno habitual: teléfono Android y Termux; no depender de PC ni ADB.
 
 ## Funcionalidades documentadas como implementadas
@@ -32,12 +33,22 @@ Después, comprobar el estado real del repositorio, la rama y los archivos fuent
 - Recuperación de datos del cliente desde `customer_profiles` y/o el pedido más reciente, completando solo campos vacíos.
 - Creación idempotente mediante RPC `create_customer_order_idempotent` para reducir duplicados por reintentos.
 - Historial de pedidos del cliente y carga de detalles bajo demanda.
+- Carrito persistente en el dispositivo (`CartStorage.kt`): sobrevive al cierre de la app.
+- Foto de perfil del cliente (`CustomerAvatar.kt`) en el bucket privado `customer-avatars`, mostrada con URL firmada.
+- Notificaciones push FCM de cambios de estado del pedido (ver sección 17 de `CONTEXTO_PROYECTO_IA.md`).
+- Auto-actualización de la APK (`AppUpdateManager.kt` + `AppUpdateCard.kt`) desde el bucket público `app-updates`, con verificación SHA-256 y de firma antes de instalar.
+- Esqueletos de carga (`CondorSkeleton`) en catálogo e historial.
 
 El estado y las pruebas históricas se detallan en los documentos técnicos. Antes de afirmar que una función continúa operativa, comprobar el código y probarla en el teléfono.
 
 ## Archivos principales
 
 - `app/src/main/java/com/arepaselcondor/app/MainActivity.kt`
+- `SupabaseConfig.kt` (única fuente de URL y clave publicable de Supabase)
+- `CartStorage.kt`
+- `CustomerAvatar.kt`
+- `AppUpdateManager.kt` y `AppUpdateCard.kt`
+- `CondorFirebaseMessagingService.kt`
 - `CustomerOrderDialog.kt`
 - `CustomerOrdersDialog.kt`
 - `SupabaseCatalog.kt`

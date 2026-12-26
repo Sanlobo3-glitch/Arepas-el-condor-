@@ -1,6 +1,6 @@
 # Arepas El Cóndor — estado y hoja de ruta (clientes)
 
-Última integración documental: 7 de diciembre de 2026. Los estados aquí reflejan lo documentado en GitHub y Termux; confirmar con código, backend y pruebas antes de declarar una función verificada actualmente.
+Última integración documental: 26 de diciembre de 2026. Versión del código: 1.2.4 (versionCode 7). Los estados aquí reflejan lo documentado en GitHub y Termux; confirmar con código, backend y pruebas antes de declarar una función verificada actualmente.
 
 ## 1. Estado funcional documentado
 
@@ -17,7 +17,12 @@
 | Fotos y nuevo diseño | Integrados según referencias Git | Verificar HEAD y aspecto actual |
 | PIN opcional | No implementado | Decisión futura |
 | Seguimiento completo por etapas | Requiere verificación | Hay estados propuestos históricamente |
-| Notificaciones | No implementadas/documentadas como futuras | Requieren diseño backend |
+| Notificaciones push FCM | Implementadas; recepción real comprobada el 14-dic-2026 | Disparo automático del trigger aún por validar (ver sección 7) |
+| Carrito persistente | Implementado | `CartStorage.kt`, sobrevive al cierre |
+| Avatar del cliente | Implementado | Bucket privado `customer-avatars`, URL firmada |
+| Auto-actualización APK | Implementada | Bucket `app-updates`, SHA-256 y firma verificados |
+| Configuración Supabase única | Implementada el 26-dic-2026 | `SupabaseConfig.kt`, compilado y publicado |
+| Pruebas automatizadas | No existen | Siguiente prioridad técnica |
 
 ## 2. Pruebas y antecedentes documentados
 
@@ -77,9 +82,9 @@
 - No bloquear compra rápida de clientes nuevos.
 
 ### Fase F — automatizaciones
-**Estado: pendiente.**
-- Notificación al propietario, confirmación al cliente y avisos de cambios de estado.
-- Diseñar backend, permisos, privacidad y comportamiento ante fallos antes de implementar.
+**Estado: parcialmente implementada (ver sección 7).**
+- Avisos push al cliente por cambio de estado: integrados, recepción comprobada; falta validar el disparo automático y los reintentos.
+- Notificación al propietario y confirmación automática al cliente: pendientes de diseñar.
 
 ### Fase G — pruebas y publicación
 **Estado: pendiente de revisión final por versión.**
@@ -128,3 +133,12 @@
 4. Vigilar registros `failed` y confirmar el resultado de las entregas.
 
 La Fase F de la hoja de ruta queda parcialmente implementada: el envío push está integrado y recibió confirmación real; la automatización completa y los reintentos siguen pendientes.
+
+## 8. Actualización: versión 1.2.4 y SupabaseConfig — 26 de diciembre de 2026
+
+- La **1.2.4** (versionCode 7) es la versión vigente en el código y en `version-servidor.json`: pulido visual, esqueletos de carga en catálogo e historial, botón "Ver el menú" sin historial y cierre de foco del teclado en el formulario.
+- El 26 de diciembre de 2026 se centralizó la configuración de Supabase en `SupabaseConfig.kt`, eliminando las copias de URL y clave publicable en cinco archivos. Compilación en Termux exitosa (`BUILD SUCCESSFUL`, 4 tareas ejecutadas) y cambio publicado en `main` sin subir versión.
+- Documentación actualizada en esta misma fecha: README, contexto y esta hoja reflejan FCM, avatar, carrito persistente y auto-actualización, que ya existían en el código.
+
+### Siguiente tarea exacta
+Pruebas unitarias de totales y cantidades: extraer el cálculo a una función pura y cubrir unidad, paquete, libra, cantidades manuales, incrementos +10/+20/+50/+100 y límite de 1000 por producto. Correr con `./gradlew testDebugUnitTest` en Termux.

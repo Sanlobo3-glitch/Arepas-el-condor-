@@ -1,6 +1,6 @@
 # Arepas El Cóndor — contexto técnico permanente (clientes)
 
-Última integración documental: 7 de diciembre de 2026. Confirmar siempre el estado real del código, Git y Supabase antes de continuar.
+Última integración documental: 26 de diciembre de 2026. Versión del código: 1.2.4 (versionCode 7). Confirmar siempre el estado real del código, Git y Supabase antes de continuar.
 
 ## 1. Instrucciones obligatorias para asistentes
 
@@ -84,6 +84,11 @@ Corrección comercial expresa: Arepa grande paquete x5 se corrigió a $3.000, no
 ## 4. Arquitectura y archivos principales
 
 - `MainActivity.kt`: pantalla principal y coordinación.
+- `SupabaseConfig.kt`: única fuente de la URL y la clave publicable de Supabase (desde el 26 de diciembre de 2026; antes estaban copiadas en cinco archivos).
+- `CartStorage.kt`: persistencia local del carrito.
+- `CustomerAvatar.kt`: foto de perfil del cliente.
+- `AppUpdateManager.kt` / `AppUpdateCard.kt`: auto-actualización de la APK.
+- `CondorFirebaseMessagingService.kt`: recepción push FCM.
 - `SupabaseCatalog.kt`: lectura y tratamiento del catálogo.
 - `SupabaseOrders.kt`: creación/consulta de pedidos y recuperación de datos.
 - `SupabaseSession.kt`: autenticación anónima y persistencia segura.
@@ -303,3 +308,33 @@ Ambas solicitudes respondieron HTTP 200, con `sent: 1`, `skipped: 0` y sin fallo
 2. Revisar la etiqueta visible para `out_for_delivery`; actualmente puede mostrarse el texto de respaldo en inglés.
 3. Diseñar reintentos seguros para entregas fallidas, conservando la deduplicación.
 4. Mantener secretos fuera del código Android, logs y Git.
+
+## 18. Carrito persistente, avatar y auto-actualización — estado al 26 de diciembre de 2026
+
+### Carrito persistente
+- `CartStorage.kt` guarda el carrito en `SharedPreferences` (`condor_cart_storage`) para que sobreviva al cierre de la app.
+- Verificar al cambiar el catálogo qué ocurre si un producto guardado ya no existe o cambió de precio; no asumir que se reconcilia solo.
+
+### Avatar del cliente
+- `CustomerAvatar.kt` sube la foto comprimida a `{userId}/avatar.jpg` en el bucket privado `customer-avatars` de Supabase Storage.
+- La ruta se registra en `public.customer_avatars` (`avatar_path`, upsert por `user_id`) y la imagen se muestra mediante URL firmada (`/storage/v1/object/sign/...`).
+- Depende de la sesión anónima: si se pierde la sesión, se pierde el acceso al avatar anterior.
+
+### Auto-actualización de la APK
+- `AppUpdateManager.kt` consulta `app-updates/version.json` en Supabase Storage (bucket público) y compara `versionCode` con el instalado.
+- Descarga la APK indicada por `apkPath`, verifica su **SHA-256** contra el publicado y la **firma** del certificado antes de ofrecer la instalación.
+- Requiere el permiso `REQUEST_INSTALL_PACKAGES`; la instalación la confirma siempre el usuario en Android.
+- `version-servidor.json` del repositorio es la copia de referencia: debe coincidir con el `version.json` subido al bucket y con `versionName`/`versionCode` de `app/build.gradle`. Al 26 de diciembre de 2026 los tres dicen 1.2.4 / 7.
+- Limpieza: el APK descargado solo se borra tras confirmar la versión instalada, y solo dentro de la carpeta `updates`.
+- Nota: este mecanismo es para distribución directa de APK; Google Play no permite auto-actualizarse así.
+
+### Configuración única de Supabase (26 de diciembre de 2026)
+- Se creó `SupabaseConfig.kt` y se eliminaron las copias de URL y clave publicable en `SupabaseCatalog`, `SupabaseOrders`, `SupabaseSession`, `CustomerAvatar` y `AppUpdateManager`.
+- Compilado en Termux (`BUILD SUCCESSFUL`) y publicado en `main`. Cambio interno: no subió la versión.
+- Regla nueva: ningún archivo nuevo debe copiar la URL ni la clave; usar siempre `SupabaseConfig`.
+
+### Pendientes conocidos al 26 de diciembre de 2026
+1. `app/google-services.json` es local y no se publica (decisión registrada en la sección 17): sin ese archivo el proyecto no compila desde un clon limpio. Mantener respaldo seguro fuera del repositorio.
+2. No hay pruebas automatizadas; prioridad siguiente: pruebas de totales y cantidades.
+3. `MainActivity.kt` supera las 1.300 líneas sin ViewModel; refactorizar por etapas pequeñas.
+4. Stack: AGP 8.1.0, Kotlin 1.9.10, compile/target SDK 34. No actualizar sin autorización y compilando en cada paso.
