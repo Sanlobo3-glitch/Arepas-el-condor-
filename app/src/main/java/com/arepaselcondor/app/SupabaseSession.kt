@@ -22,11 +22,7 @@ data class CondorSession(
 )
 
 object SupabaseSession {
-    private const val BASE_URL =
-        "https://bznceibkjlkwuhwedckm.supabase.co"
 
-    private const val PUBLISHABLE_KEY =
-        "sb_publishable_01Qeo8Qwqge7WLf-h1czpA_1yHqm9jo"
 
     private const val PREFS = "condor_secure_session"
     private const val SESSION_KEY = "encrypted_session"
@@ -77,7 +73,7 @@ object SupabaseSession {
         val session = getOrCreate(context)
 
         withContext(Dispatchers.IO) {
-            val connection = (URL("$BASE_URL/functions/v1/register-device")
+            val connection = (URL("${SupabaseConfig.BASE_URL}/functions/v1/register-device")
                 .openConnection() as HttpURLConnection)
 
             try {
@@ -85,7 +81,7 @@ object SupabaseSession {
                 connection.connectTimeout = 20000
                 connection.readTimeout = 20000
                 connection.doOutput = true
-                connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+                connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
                 connection.setRequestProperty(
                     "Authorization",
                     "Bearer ${session.accessToken}"
@@ -156,7 +152,7 @@ object SupabaseSession {
     ) : IOException("Error de conexión con Supabase ($statusCode).")
 
     private fun request(path: String, body: JSONObject): JSONObject {
-        val connection = (URL("$BASE_URL$path").openConnection()
+        val connection = (URL("${SupabaseConfig.BASE_URL}$path").openConnection()
             as HttpURLConnection)
 
         try {
@@ -164,7 +160,7 @@ object SupabaseSession {
             connection.connectTimeout = 20000
             connection.readTimeout = 20000
             connection.doOutput = true
-            connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+            connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("Accept", "application/json")
 

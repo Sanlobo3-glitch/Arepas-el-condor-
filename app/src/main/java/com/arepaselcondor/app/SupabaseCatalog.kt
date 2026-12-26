@@ -25,11 +25,7 @@ data class CondorProduct(
  * La última copia buena se guarda en el teléfono para abrir el menú aunque no haya internet.
  */
 object SupabaseCatalog {
-    private const val BASE_URL =
-        "https://bznceibkjlkwuhwedckm.supabase.co"
 
-    private const val PUBLISHABLE_KEY =
-        "sb_publishable_01Qeo8Qwqge7WLf-h1czpA_1yHqm9jo"
 
     private const val PREFS = "condor_catalog_cache"
     private const val CACHE_KEY = "products_json"
@@ -42,7 +38,7 @@ object SupabaseCatalog {
         withContext(Dispatchers.IO) {
             val select = "id,name,category,sale_unit,units_per_sale,price_cop,image_url"
             val connection = URL(
-                "$BASE_URL/rest/v1/products?select=$select" +
+                "${SupabaseConfig.BASE_URL}/rest/v1/products?select=$select" +
                     "&active=eq.true&order=sort_order.asc,name.asc"
             ).openConnection() as HttpURLConnection
 
@@ -50,7 +46,7 @@ object SupabaseCatalog {
                 connection.requestMethod = "GET"
                 connection.connectTimeout = 15000
                 connection.readTimeout = 20000
-                connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+                connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
                 connection.setRequestProperty("Authorization", "Bearer ${session.accessToken}")
                 connection.setRequestProperty("Accept", "application/json")
 

@@ -53,11 +53,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val AVATAR_BASE_URL =
-    "https://bznceibkjlkwuhwedckm.supabase.co"
 
-private const val AVATAR_API_KEY =
-    "sb_publishable_01Qeo8Qwqge7WLf-h1czpA_1yHqm9jo"
 
 object CustomerAvatarStorage {
 
@@ -96,8 +92,8 @@ object CustomerAvatarStorage {
             when {
                 signed.startsWith("http") -> signed
                 signed.startsWith("/storage/v1/") ->
-                    AVATAR_BASE_URL + signed
-                else -> AVATAR_BASE_URL + "/storage/v1" + signed
+                    SupabaseConfig.BASE_URL + signed
+                else -> SupabaseConfig.BASE_URL + "/storage/v1" + signed
             }
         }
 
@@ -169,14 +165,14 @@ object CustomerAvatarStorage {
     ): String {
 
         val connection =
-            URL("$AVATAR_BASE_URL$path").openConnection() as HttpURLConnection
+            URL("${SupabaseConfig.BASE_URL}$path").openConnection() as HttpURLConnection
 
         try {
             connection.requestMethod = method
             connection.connectTimeout = 20000
             connection.readTimeout = 30000
 
-            connection.setRequestProperty("apikey", AVATAR_API_KEY)
+            connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
             connection.setRequestProperty(
                 "Authorization",
                 "Bearer ${session.accessToken}"

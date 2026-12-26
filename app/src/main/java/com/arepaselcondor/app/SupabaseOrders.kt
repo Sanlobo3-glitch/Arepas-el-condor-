@@ -43,11 +43,7 @@ data class CondorCustomerData(
 
 object SupabaseOrders {
 
-    private const val BASE_URL =
-        "https://bznceibkjlkwuhwedckm.supabase.co"
 
-    private const val PUBLISHABLE_KEY =
-        "sb_publishable_01Qeo8Qwqge7WLf-h1czpA_1yHqm9jo"
 
     suspend fun createOrder(
         context: Context,
@@ -89,7 +85,7 @@ object SupabaseOrders {
         body.put("p_request_id", requestId)
 
         val connection = URL(
-            "$BASE_URL/rest/v1/rpc/create_customer_order_idempotent"
+            "${SupabaseConfig.BASE_URL}/rest/v1/rpc/create_customer_order_idempotent"
         ).openConnection() as HttpURLConnection
 
         try {
@@ -98,7 +94,7 @@ object SupabaseOrders {
             connection.readTimeout = 30000
             connection.doOutput = true
 
-            connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+            connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
             connection.setRequestProperty(
                 "Authorization",
                 "Bearer ${session.accessToken}"
@@ -202,13 +198,13 @@ object SupabaseOrders {
     ): CondorCustomerData? = withContext(Dispatchers.IO) {
 
         fun readTable(path: String): JSONArray {
-            val connection = URL("$BASE_URL/rest/v1/$path")
+            val connection = URL("${SupabaseConfig.BASE_URL}/rest/v1/$path")
                 .openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "GET"
                 connection.connectTimeout = 20000
                 connection.readTimeout = 30000
-                connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+                connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
                 connection.setRequestProperty("Authorization", "Bearer ${session.accessToken}")
                 connection.setRequestProperty("Accept", "application/json")
 
@@ -298,14 +294,14 @@ object SupabaseOrders {
         session: CondorSession,
         path: String
     ): JSONArray {
-        val connection = URL("$BASE_URL/rest/v1/$path")
+        val connection = URL("${SupabaseConfig.BASE_URL}/rest/v1/$path")
             .openConnection() as HttpURLConnection
 
         try {
             connection.requestMethod = "GET"
             connection.connectTimeout = 20000
             connection.readTimeout = 30000
-            connection.setRequestProperty("apikey", PUBLISHABLE_KEY)
+            connection.setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
             connection.setRequestProperty(
                 "Authorization",
                 "Bearer ${session.accessToken}"

@@ -26,11 +26,9 @@ data class AppUpdateInfo(
 
 object AppUpdateManager {
 
-    private const val BASE_URL =
-        "https://bznceibkjlkwuhwedckm.supabase.co"
 
-    private const val VERSION_URL =
-        "$BASE_URL/storage/v1/object/public/app-updates/version.json"
+    private val VERSION_URL =
+        "${SupabaseConfig.BASE_URL}/storage/v1/object/public/app-updates/version.json"
 
     private const val MAX_APK_SIZE = 50L * 1024L * 1024L
     private const val UPDATE_PREFS = "app_update_cleanup"
@@ -90,7 +88,7 @@ object AppUpdateManager {
         update: AppUpdateInfo
     ): File = withContext(Dispatchers.IO) {
 
-        val url = "$BASE_URL/storage/v1/object/public/app-updates/${update.apkPath}"
+        val url = "${SupabaseConfig.BASE_URL}/storage/v1/object/public/app-updates/${update.apkPath}"
         val connection = URL(url).openConnection() as HttpURLConnection
 
         val directory = File(context.cacheDir, "updates")
