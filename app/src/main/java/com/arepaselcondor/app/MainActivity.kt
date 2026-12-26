@@ -918,6 +918,12 @@ private fun ProductGridCard(
     onClick: () -> Unit
 ) {
     val emoji = if (product.saleUnit == "libra") "🌽" else "🫓"
+    val cardPresentation = when (product.saleUnit) {
+        "paquete" -> "Paquete x ${product.arepasPerSale} und."
+        "unidad" -> "Venta individual"
+        "libra" -> "Precio por libra"
+        else -> product.presentation
+    }
 
     Card(
         modifier = Modifier
@@ -978,11 +984,12 @@ private fun ProductGridCard(
             )
 
             Text(
-                product.presentation,
+                cardPresentation,
                 color = CondorInk.copy(alpha = 0.6f),
                 fontSize = 11.sp,
-                maxLines = 2,
-                minLines = 1
+                maxLines = 1,
+                minLines = 1,
+                softWrap = false
             )
 
             Text(

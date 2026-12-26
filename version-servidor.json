@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
-  "apkPath": "arepas-el-condor.apk",
-  "sha256": "1607f2a61784c037518a1624f8dea7b6aedcf15c96f268567a10ea38bffb3687",
-  "releaseNotes": "Mejoras en el sistema de actualizaciones."
+  "versionCode": 7,
+  "versionName": "1.2.4",
+  "apkPath": "arepas-el-condor-1.2.4.apk",
+  "sha256": "bcb780de43a3b078e5cbc2d657304f3737e5472f9927b57bf785725f5a7375db",
+  "releaseNotes": "Nuevo diseño, carrito guardado y seguimiento de pedidos."
 }
