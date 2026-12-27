@@ -335,3 +335,83 @@ fun CartPurchaseBar(
         }
     }
 }
+
+@Composable
+fun CatalogEmptyState(
+    catalogLoading: Boolean,
+    catalogError: String,
+    onRetry: () -> Unit
+) {
+    Spacer(modifier = Modifier.height(24.dp))
+
+    when {
+        catalogLoading -> {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(3) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CondorSkeleton(Modifier.weight(1f).height(190.dp))
+                        CondorSkeleton(Modifier.weight(1f).height(190.dp))
+                    }
+                }
+            }
+        }
+
+        catalogError.isNotBlank() -> {
+            CondorBanner(catalogError, CondorRed)
+            Spacer(modifier = Modifier.height(10.dp))
+            CondorButton(
+                text = "Reintentar",
+                onClick = { onRetry() },
+                height = 48.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        else -> {
+            Text(
+                "Por ahora no hay productos disponibles. Vuelve a intentarlo más tarde.",
+                color = CondorInk.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun CategorySection(
+    category: String,
+    items: List<CondorProduct>,
+    cart: Map<String, Int>,
+    onProductClick: (CondorProduct) -> Unit,
+    titleModifier: Modifier = Modifier
+) {
+    Text(
+        category.uppercase(),
+        color = CondorOrange,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Black,
+        letterSpacing = 1.5.sp,
+        modifier = titleModifier.padding(top = 20.dp, bottom = 8.dp)
+    )
+
+    items.chunked(2).forEach { rowItems ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            rowItems.forEach { product ->
+                Box(modifier = Modifier.weight(1f)) {
+                    ProductGridCard(
+                        product = product,
+                        quantity = cart[product.id] ?: 0,
+                        onClick = { onProductClick(product) }
+                    )
+                }
+            }
+            if (rowItems.size == 1) {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
