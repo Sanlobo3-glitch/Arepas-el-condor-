@@ -371,45 +371,27 @@ fun CondorHome() {
             HomeHeader(cartCount = cartCount)
 
             // ---------- Categorías fijas debajo del encabezado
-            if (categories.size > 2) Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                categories.forEach { category ->
-                    val selected = selectedCategory == category
-                    Text(
-                        category,
-                        color = if (selected) Color.White else CondorGreen,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (selected) CondorGreen else CondorCream)
-                            .clickable {
-                                selectedCategory = category
-                                scope.launch {
-                                    if (category == "Todos") {
-                                        menuTopRequester.bringIntoView()
-                                    } else {
-                                        val targetY = categoryPositions[category]
-                                        if (targetY != null) {
-                                            val target = (
-                                                menuScrollState.value +
-                                                targetY - menuViewportTopPx
-                                            ).toInt().coerceAtLeast(0)
-                                            menuScrollState.animateScrollTo(target)
-                                        }
-                                    }
-                                }
+            CategoryChips(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                onCategorySelected = { category ->
+                    selectedCategory = category
+                    scope.launch {
+                        if (category == "Todos") {
+                            menuTopRequester.bringIntoView()
+                        } else {
+                            val targetY = categoryPositions[category]
+                            if (targetY != null) {
+                                val target = (
+                                    menuScrollState.value +
+                                    targetY - menuViewportTopPx
+                                ).toInt().coerceAtLeast(0)
+                                menuScrollState.animateScrollTo(target)
                             }
-                            .padding(horizontal = 15.dp, vertical = 12.dp)
-                    )
+                        }
+                    }
                 }
-            }
+            )
 
             // ---------- Contenido desplazable
             Column(

@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Piezas de la pantalla principal: encabezado y barra fija de compra.
+ * Piezas de la pantalla principal: encabezado, categorías y barra de compra.
  * Extraídas de CondorHome sin cambiar comportamiento.
  */
 
@@ -143,6 +143,37 @@ fun HomeHeader(cartCount: Int) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CategoryChips(
+    categories: List<String>,
+    selectedCategory: String,
+    onCategorySelected: (String) -> Unit
+) {
+    if (categories.size > 2) Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        categories.forEach { category ->
+            val selected = selectedCategory == category
+            Text(
+                category,
+                color = if (selected) Color.White else CondorGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (selected) CondorGreen else CondorCream)
+                    .clickable { onCategorySelected(category) }
+                    .padding(horizontal = 15.dp, vertical = 12.dp)
+            )
         }
     }
 }
