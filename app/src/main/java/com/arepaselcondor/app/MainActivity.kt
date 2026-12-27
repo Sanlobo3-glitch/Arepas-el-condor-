@@ -407,44 +407,7 @@ fun CondorHome() {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Banner principal
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(6.dp, RoundedCornerShape(24.dp))
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(CondorOrange, CondorOrangeLight)
-                            )
-                        )
-                        .padding(22.dp)
-                ) {
-                    Column {
-                        Text(
-                            "¡El sabor que reúne a la familia!",
-                            color = Color.White,
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Black
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            "Tradición, sabor y calidad en cada arepa.",
-                            color = Color.White.copy(alpha = 0.95f),
-                            fontSize = 15.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .width(55.dp)
-                                .height(4.dp)
-                                .background(CondorLime, RoundedCornerShape(4.dp))
-                        )
-                    }
-                }
+                HomeBanner()
 
                 Spacer(modifier = Modifier.height(18.dp))
 
@@ -452,47 +415,11 @@ fun CondorHome() {
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Text(
-                    "Nuestro menú",
-                    color = CondorInk,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.bringIntoViewRequester(menuTopRequester)
+                MenuHeader(
+                    catalogLoading = catalogLoading,
+                    onRefresh = { reloadCatalog() },
+                    titleModifier = Modifier.bringIntoViewRequester(menuTopRequester)
                 )
-
-                Text(
-                    "Agrega cantidades rápidas o escribe el pedido",
-                    color = CondorInk.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        if (catalogLoading) "Actualizando menú..." else "Menú actualizado",
-                        color = CondorInk.copy(alpha = 0.6f),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable(enabled = !catalogLoading) { reloadCatalog() }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CondorIcon(CondorIconType.Refresh, CondorGreen, 16.dp)
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            "Actualizar",
-                            color = CondorGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
 if (catalog.isEmpty()) {
                     Spacer(modifier = Modifier.height(24.dp))
 

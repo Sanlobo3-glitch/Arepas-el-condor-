@@ -81,7 +81,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Piezas de la pantalla principal: encabezado, categorías y barra de compra.
+ * Piezas de la pantalla principal: encabezado, categorías, banner,
+ * título del menú y barra de compra.
  * Extraídas de CondorHome sin cambiar comportamiento.
  */
 
@@ -173,6 +174,97 @@ fun CategoryChips(
                     .background(if (selected) CondorGreen else CondorCream)
                     .clickable { onCategorySelected(category) }
                     .padding(horizontal = 15.dp, vertical = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun HomeBanner() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(CondorOrange, CondorOrangeLight)
+                )
+            )
+            .padding(22.dp)
+    ) {
+        Column {
+            Text(
+                "¡El sabor que reúne a la familia!",
+                color = Color.White,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Black
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                "Tradición, sabor y calidad en cada arepa.",
+                color = Color.White.copy(alpha = 0.95f),
+                fontSize = 15.sp
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .width(55.dp)
+                    .height(4.dp)
+                    .background(CondorLime, RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}
+
+@Composable
+fun MenuHeader(
+    catalogLoading: Boolean,
+    onRefresh: () -> Unit,
+    titleModifier: Modifier = Modifier
+) {
+    Text(
+        "Nuestro menú",
+        color = CondorInk,
+        fontSize = 25.sp,
+        fontWeight = FontWeight.Black,
+        modifier = titleModifier
+    )
+
+    Text(
+        "Agrega cantidades rápidas o escribe el pedido",
+        color = CondorInk.copy(alpha = 0.6f),
+        fontSize = 14.sp
+    )
+
+    Spacer(modifier = Modifier.height(10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            if (catalogLoading) "Actualizando menú..." else "Menú actualizado",
+            color = CondorInk.copy(alpha = 0.6f),
+            fontSize = 12.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(enabled = !catalogLoading) { onRefresh() }
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CondorIcon(CondorIconType.Refresh, CondorGreen, 16.dp)
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "Actualizar",
+                color = CondorGreen,
+                fontWeight = FontWeight.Bold
             )
         }
     }
