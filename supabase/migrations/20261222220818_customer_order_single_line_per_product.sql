@@ -17,7 +17,6 @@ DECLARE
     v_item jsonb;
     v_product public.products%rowtype;
     v_quantity integer;
-
     v_order_id uuid;
     v_order_number bigint;
     v_total bigint := 0;
@@ -177,7 +176,8 @@ BEGIN
             RAISE EXCEPTION 'La cantidad de un producto no puede superar 1.000 presentaciones.';
         END IF;
 
-        SELECT * INTO v_product
+        SELECT *
+        INTO v_product
         FROM public.products
         WHERE id = (v_item ->> 'product_id')::uuid
           AND active = true;

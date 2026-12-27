@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.customer_avatars TO service_role;

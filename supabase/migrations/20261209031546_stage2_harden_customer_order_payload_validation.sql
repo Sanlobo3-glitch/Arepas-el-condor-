@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.create_customer_order_idempotent(
     p_request_id uuid,
     p_customer_name text,
@@ -10,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.create_customer_order_idempotent(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO ''
+SET search_path = ''
 AS $function$
 DECLARE
     v_user_id uuid := auth.uid();
@@ -74,7 +76,7 @@ BEGIN
         RAISE EXCEPTION 'El pedido debe contener entre 1 y 50 productos.';
     END IF;
 
-    -- Huella para impedir reutilizar una clave con datos diferentes.
+    -- La huella impide reutilizar una clave con datos diferentes.
     v_fingerprint := encode(
         extensions.digest(
             jsonb_build_object(
@@ -91,6 +93,7 @@ BEGIN
     );
 
     -- Reclama la clave antes de crear el pedido.
+    -- La restricción UNIQUE serializa los reintentos simultáneos.
     INSERT INTO public.orders (
         customer_id,
         customer_name,
@@ -119,7 +122,7 @@ BEGIN
     RETURNING id, order_number
     INTO v_order_id, v_order_number;
 
-    -- Si la clave ya existía, devuelve el pedido original.
+    -- Si la clave ya existía, devolver el pedido original.
     IF v_order_id IS NULL THEN
         SELECT id, order_number, request_fingerprint, status
         INTO v_order_id, v_order_number, v_existing_fingerprint, v_existing_status
@@ -151,7 +154,7 @@ BEGIN
         );
     END IF;
 
-    -- Actualiza el perfil del cliente.
+    -- Mantiene la actualización del perfil que hacía la función original.
     INSERT INTO public.customer_profiles (user_id, full_name, phone)
     VALUES (v_user_id, btrim(p_customer_name), btrim(p_customer_phone))
     ON CONFLICT (user_id) DO UPDATE
@@ -159,7 +162,7 @@ BEGIN
         phone = EXCLUDED.phone,
         updated_at = now();
 
-    -- Valida cada elemento antes de convertir sus datos.
+    -- Valida estrictamente cada elemento antes de convertir sus datos.
     FOR v_item IN
         SELECT value FROM jsonb_array_elements(p_items)
     LOOP
@@ -233,3 +236,5 @@ REVOKE ALL ON FUNCTION public.create_customer_order_idempotent(
 GRANT EXECUTE ON FUNCTION public.create_customer_order_idempotent(
     uuid, text, text, text, text, text, jsonb
 ) TO authenticated;
+
+COMMIT;
