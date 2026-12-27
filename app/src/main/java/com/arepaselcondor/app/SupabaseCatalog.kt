@@ -1,12 +1,12 @@
 package com.arepaselcondor.app
 
 import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 
 data class CondorProduct(
     val id: String,
@@ -25,7 +25,6 @@ data class CondorProduct(
  * La última copia buena se guarda en el teléfono para abrir el menú aunque no haya internet.
  */
 object SupabaseCatalog {
-
 
     private const val PREFS = "condor_catalog_cache"
     private const val CACHE_KEY = "products_json"

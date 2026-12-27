@@ -1,16 +1,15 @@
 package com.arepaselcondor.app
 
 import android.content.Context
-
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class CondorOrderResult(
     val orderId: String,
@@ -42,8 +41,6 @@ data class CondorCustomerData(
 )
 
 object SupabaseOrders {
-
-
 
     suspend fun createOrder(
         context: Context,
@@ -238,7 +235,6 @@ object SupabaseOrders {
             notes = order?.optString("delivery_notes").orEmpty()
         )
     }
-
 
     suspend fun loadCustomerOrders(
         session: CondorSession

@@ -7,14 +7,14 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 data class AppUpdateInfo(
     val versionCode: Long,
@@ -25,7 +25,6 @@ data class AppUpdateInfo(
 )
 
 object AppUpdateManager {
-
 
     private val VERSION_URL =
         "${SupabaseConfig.BASE_URL}/storage/v1/object/public/app-updates/version.json"
