@@ -499,54 +499,39 @@ fun CondorHome() {
             val productId = product.id
             val quantity = cart[productId] ?: 0
 
-            OverlayScreen(onBack = { selectedProduct = null }) {
-                OverlayHeader(
-                    title = product.name,
-                    subtitle = product.presentation,
-                    actionText = "Cerrar",
-                    onAction = { selectedProduct = null }
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(14.dp)
-                ) {
-                    ProductCard(
-                        product = product,
-                        quantity = quantity,
-                        manual = manualQuantities[productId] ?: "",
-                        onManualChange = { input ->
-                            val digits = input.filter { it.isDigit() }.take(4)
-                            val current = cart[productId] ?: 0
-                            val remaining = (MAX_PRODUCT_QUANTITY - current).coerceAtLeast(0)
-                            val requested = digits.toIntOrNull()
-                            if (digits.isEmpty() || (requested != null && requested <= remaining)) {
-                                manualQuantities[productId] = digits
-                            }
-                        },
-                        onQuick = { step ->
-                            val current = cart[productId] ?: 0
-                            val updated = CartMath.applyQuickStep(current, step)
-                            if (updated == 0) {
-                                removeFromCart(productId)
-                            } else {
-                                cart[productId] = updated
-                            }
-                        },
-                        onAddManual = { amount ->
-                            val current = cart[productId] ?: 0
-                            val updated = CartMath.addManual(current, amount)
-                            if (updated != null) {
-                                cart[productId] = updated
-                                manualQuantities[productId] = ""
-                            }
-                        },
-                        onRemove = { removeFromCart(productId) }
-                    )
-                }
-            }
+            ProductDetailOverlay(
+                product = product,
+                quantity = quantity,
+                manual = manualQuantities[productId] ?: "",
+                onClose = { selectedProduct = null },
+                onManualChange = { input ->
+                    val digits = input.filter { it.isDigit() }.take(4)
+                    val current = cart[productId] ?: 0
+                    val remaining = (MAX_PRODUCT_QUANTITY - current).coerceAtLeast(0)
+                    val requested = digits.toIntOrNull()
+                    if (digits.isEmpty() || (requested != null && requested <= remaining)) {
+                        manualQuantities[productId] = digits
+                    }
+                },
+                onQuick = { step ->
+                    val current = cart[productId] ?: 0
+                    val updated = CartMath.applyQuickStep(current, step)
+                    if (updated == 0) {
+                        removeFromCart(productId)
+                    } else {
+                        cart[productId] = updated
+                    }
+                },
+                onAddManual = { amount ->
+                    val current = cart[productId] ?: 0
+                    val updated = CartMath.addManual(current, amount)
+                    if (updated != null) {
+                        cart[productId] = updated
+                        manualQuantities[productId] = ""
+                    }
+                },
+                onRemove = { removeFromCart(productId) }
+            )
         }
 
         // ---------- Pantallas a pantalla completa

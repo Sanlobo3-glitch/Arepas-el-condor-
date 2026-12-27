@@ -415,3 +415,41 @@ fun CategorySection(
         Spacer(modifier = Modifier.height(12.dp))
     }
 }
+
+@Composable
+fun ProductDetailOverlay(
+    product: CondorProduct,
+    quantity: Int,
+    manual: String,
+    onClose: () -> Unit,
+    onManualChange: (String) -> Unit,
+    onQuick: (Int) -> Unit,
+    onAddManual: (Int) -> Unit,
+    onRemove: () -> Unit
+) {
+    OverlayScreen(onBack = onClose) {
+        OverlayHeader(
+            title = product.name,
+            subtitle = product.presentation,
+            actionText = "Cerrar",
+            onAction = onClose
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp)
+        ) {
+            ProductCard(
+                product = product,
+                quantity = quantity,
+                manual = manual,
+                onManualChange = onManualChange,
+                onQuick = onQuick,
+                onAddManual = onAddManual,
+                onRemove = onRemove
+            )
+        }
+    }
+}
