@@ -82,7 +82,7 @@ import java.util.Locale
 
 private fun formatCOP(value: Int): String = formatCop(value.toLong())
 
-private const val MAX_PRODUCT_QUANTITY = 1000
+private const val MAX_PRODUCT_QUANTITY = CartMath.MAX_PRODUCT_QUANTITY
 
 class MainActivity : ComponentActivity() {
     override fun onResume() {
@@ -342,19 +342,9 @@ fun CondorHome() {
 
     val cartCount = cart.values.sum()
 
-    val cartTotal = cart.entries.sumOf { (id, quantity) ->
-        (productsById[id]?.price ?: 0) * quantity
-    }
-
-    // Total real de arepas incluidas en unidades y paquetes
-    val totalArepas = cart.entries.sumOf { (id, quantity) ->
-        (productsById[id]?.arepasPerSale ?: 0) * quantity
-    }
-
-    // Total de libras solicitadas
-    val totalLibras = cart.entries.sumOf { (id, quantity) ->
-        if (productsById[id]?.saleUnit == "libra") quantity else 0
-    }
+    val cartTotal = CartMath.cartTotal(cart, productsById)
+    val totalArepas = CartMath.totalArepas(cart, productsById)
+    val totalLibras = CartMath.totalLibras(cart, productsById)
 
     val categories = listOf("Todos") + catalog.map { it.category }.distinct()
     val menuScrollState = rememberScrollState()
@@ -786,7 +776,7 @@ if (catalog.isEmpty()) {
                         },
                         onQuick = { step ->
                             val current = cart[productId] ?: 0
-                            val updated = (current + step).coerceIn(0, MAX_PRODUCT_QUANTITY)
+                            val updated = CartMath.applyQuickStep(current, step)
                             if (updated == 0) {
                                 removeFromCart(productId)
                             } else {
@@ -795,8 +785,9 @@ if (catalog.isEmpty()) {
                         },
                         onAddManual = { amount ->
                             val current = cart[productId] ?: 0
-                            if (amount in 1..(MAX_PRODUCT_QUANTITY - current)) {
-                                cart[productId] = current + amount
+                            val updated = CartMath.addManual(current, amount)
+                            if (updated != null) {
+                                cart[productId] = updated
                                 manualQuantities[productId] = ""
                             }
                         },
@@ -823,7 +814,7 @@ if (catalog.isEmpty()) {
                     if (quantity <= 0) {
                         removeFromCart(productId)
                     } else {
-                        cart[productId] = quantity.coerceAtMost(MAX_PRODUCT_QUANTITY)
+                        cart[productId] = CartMath.clampQuantity(quantity)
                     }
                 },
                 onRemove = { productId ->
