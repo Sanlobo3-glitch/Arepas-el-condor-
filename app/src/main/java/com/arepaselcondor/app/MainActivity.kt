@@ -368,64 +368,7 @@ fun CondorHome() {
         ) {
 
             // ---------- Encabezado inmersivo
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                    .background(CondorHeaderBrush)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(R.drawable.logo_condor),
-                        contentDescription = "Logo Arepas El Cóndor",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(CircleShape)
-                            .border(2.dp, CondorLime, CircleShape)
-                    )
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "AREPAS EL CÓNDOR",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1
-                        )
-                        Text(
-                            "100% NATURAL",
-                            color = CondorLime,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 2.sp
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White)
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CondorIcon(CondorIconType.Cart, CondorGreen, 20.dp)
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                "$cartCount",
-                                color = CondorGreen,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 15.sp
-                            )
-                        }
-                    }
-                }
-            }
+            HomeHeader(cartCount = cartCount)
 
             // ---------- Categorías fijas debajo del encabezado
             if (categories.size > 2) Row(
@@ -657,62 +600,13 @@ if (catalog.isEmpty()) {
 
             // ---------- Barra fija de compra: solo aparece con productos.
             if (cartCount > 0) {
-            Surface(
-                color = Color.White,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                modifier = Modifier.fillMaxWidth(),
-                shadowElevation = 12.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp)
-                        .padding(top = 14.dp, bottom = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Presentaciones: $cartCount",
-                                color = CondorInk,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Arepas: $totalArepas · Libras: $totalLibras",
-                                color = CondorInk.copy(alpha = 0.6f),
-                                fontSize = 12.sp
-                            )
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                "TOTAL",
-                                color = CondorInk.copy(alpha = 0.6f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.5.sp
-                            )
-                            Text(
-                                formatCOP(cartTotal),
-                                color = CondorGreen,
-                                fontSize = 23.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    CondorButton(
-                        text = "Revisar mi pedido",
-                        onClick = { showOrder = true },
-                        enabled = cartCount > 0,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+                CartPurchaseBar(
+                    cartCount = cartCount,
+                    totalArepas = totalArepas,
+                    totalLibras = totalLibras,
+                    cartTotal = cartTotal,
+                    onReview = { showOrder = true }
+                )
             }
 
             // ---------- Navegación inferior
